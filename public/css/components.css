@@ -1,0 +1,96 @@
+/* Botones */
+button { min-height: 44px; background: var(--p2); border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; }
+.btn-ghost { background: none; }
+.btn-danger, .danger { border-color: var(--err) !important; color: #ff9b93; }
+.chip { flex: 0 0 auto; }
+.chip.on { background: var(--ac); border-color: var(--ac); color: #fff; }
+.chips { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.chips:empty { display: none; }
+
+/* Selector de personaje */
+.char-card { text-align: left; display: grid; gap: 2px; padding: 14px; min-height: 0; background: var(--p); border-left: 4px solid var(--c, var(--ac)); }
+.char-card small { color: var(--mut); }
+
+/* Cabecera de la hoja */
+.char-title small { display: block; color: var(--mut); font-size: var(--fs-s); }
+.tabs { display: flex; gap: 6px; }
+.tabs button.active { background: var(--p); border-color: var(--ac); box-shadow: inset 0 -3px var(--ac); }
+.level-select { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mut); }
+.level-select select, .cfg select { min-height: 42px; background: var(--p); border: 1px solid var(--ac); border-radius: var(--r); padding: 0 10px; }
+.sync-status { font-size: var(--fs-s); color: var(--mut); }
+.sync-status.err { color: var(--err); }
+
+/* Datos básicos (PG, CA, etc.) */
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.stat { flex: 1 1 90px; background: var(--p); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; text-align: center; }
+.stat small { display: block; color: var(--mut); font-size: var(--fs-s); }
+.stat b { font-size: var(--fs-l); }
+
+/* Recursos */
+.res-panel { background: var(--p); border: 1px solid var(--line); border-left: 4px solid var(--ac); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.rh { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rh h2 { font-size: 16px; }
+.rs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); margin-top: 6px; }
+.rs > span { flex: 1 1 150px; }
+.rs small { display: block; color: var(--mut); font-size: 11px; }
+.rs button { width: 44px; padding: 0; }
+.rs b { min-width: 48px; text-align: center; }
+.pts { display: flex; gap: 4px; flex-wrap: wrap; }
+.pts i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--ac); cursor: pointer; }
+.pts i.full { background: var(--ac); }
+
+/* Tarjetas */
+.card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.card { --t: var(--t-pass); background: var(--p); border: 1px solid var(--line); border-left: 4px solid var(--t); border-radius: 10px; padding: 10px; }
+.card[data-timing="Action"] { --t: var(--t-action); }
+.card[data-timing="Bonus Action"] { --t: var(--t-bonus); }
+.card[data-timing="Reaction"] { --t: var(--t-react); }
+.card[data-timing="Passive/Free"] { --t: var(--t-pass); }
+.card .hd { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: 0; padding: 0; min-height: 30px; align-items: flex-start; font-weight: 700; }
+.pill { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: #10141a; background: var(--t); border-radius: 99px; padding: 2px 8px; }
+.meta { display: flex; gap: 10px; color: var(--mut); font-size: 12px; margin: 2px 0; }
+.card p { margin: 4px 0; }
+.bd { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .2s; }
+.card.open .bd { grid-template-rows: 1fr; }
+.bd > div { overflow: hidden; }
+.bd .full { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; color: #cdd3dc; white-space: pre-line; }
+.use { margin: 6px 0 2px; width: 100%; border-color: var(--ac); background: var(--p2); font-weight: 600; }
+.search { width: 100%; min-height: 44px; margin-bottom: 10px; background: var(--p); border: 1px solid var(--line); border-radius: var(--r); padding: 0 12px; }
+.empty { color: var(--mut); }
+
+/* Inventario */
+.item-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; }
+
+/* Formularios y edición DM */
+.ed { display: grid; gap: 6px; margin-top: 8px; }
+.ed label, .cfg label { display: grid; gap: 3px; margin: 6px 0; font-size: 12px; color: var(--mut); }
+.ed input, .ed select, .ed textarea, .cfg input, .cfg select, .cfg textarea { width: 100%; min-height: 42px; background: var(--bg); border: 1px solid var(--warn); border-radius: var(--r); padding: 8px; }
+.ed textarea { min-height: 110px; }
+.ed textarea[data-k="details"] { min-height: 240px; }
+.cfg { background: var(--p); border: 1px solid var(--warn); border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+.cfg > summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tools button { min-height: 38px; font-size: 13px; }
+
+/* Sesión compartida */
+.feed { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.feed li { background: var(--p2); border-left: 4px solid var(--c, var(--ac)); border-radius: var(--r); padding: 8px 10px; }
+.feed small { color: var(--mut); display: block; }
+
+/* Modales */
+dialog { background: var(--p); color: var(--tx); border: 1px solid var(--ac); border-radius: 12px; max-width: min(92vw, 420px); }
+dialog::backdrop { background: #000a; }
+dialog h3 { margin-top: 0; }
+dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* Notificaciones */
+.toast-root { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 50; display: grid; gap: 6px; max-width: 90vw; }
+.toast { background: var(--p2); border: 1px solid var(--ac); padding: 10px 16px; border-radius: 10px; }
+.toast.err { border-color: var(--err); }
+
+/* Datos básicos editables */
+.stat input { width: 64px; text-align: center; min-height: 36px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+.stat .hp { display: inline-flex; align-items: center; gap: 4px; }
+.pts i:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+.card-slot { margin-top: 12px; }

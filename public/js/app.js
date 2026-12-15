@@ -1,0 +1,217 @@
+import * as api from './api.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent } from './rules.js';
+import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
+
+const SYNC_MS = 2500;
+const $ = (s) => document.querySelector(s);
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+
+const state = {
+  characters: [],
+  character: null,
+  tab: 'personaje',
+  compendio: 'spells',
+  feed: [],        // lo mostrará sharedPane.js (paso 40)
+  lastSync: 0,
+  dirty: false,
+};
+const ctx = { state, actions: {}, render: () => render() };
+
+/* ---------- Utilidades de interfaz ---------- */
+function toast(msg, kind = '') {
+  const t = document.createElement('div');
+  t.className = `toast ${kind}`;
+  t.textContent = msg;
+  $('#toast-root').append(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
+function ask(title, bodyHtml, buttons) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
+      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
+    d.addEventListener('close', () => { const v = d.returnValue || 'x'; d.remove(); resolve(v); });
+    $('#modal-root').append(d);
+    d.showModal();
+  });
+}
+
+function setStatus(ok) {
+  const s = $('#sync-status');
+  s.textContent = ok ? 'Sincronizado' : 'Sin conexión';
+  s.classList.toggle('err', !ok);
+}
+
+const isEditing = () => {
+  const a = document.activeElement;
+  return !!a && $('#sheet-pane').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+};
+
+function render() {
+  state.dirty = false;
+  renderSheetPane(ctx);
+}
+
+/* ---------- Pantalla de bienvenida ---------- */
+function renderWelcome() {
+  const list = $('#character-list');
+  if (!state.characters.length) { list.innerHTML = '<p class="muted">No hay personajes.</p>'; return; }
+  list.innerHTML = state.characters.map((c) => {
+    const color = COLOR.test(c.theme_color) ? c.theme_color : '#8b5cf6';
+    return `<button class="char-card" style="--c:${color}" data-id="${e(c.id)}">
+      <b>${e(c.character_name)}</b><small>${e(c.short_class)} \u00b7 Nivel ${c.level}</small></button>`;
+  }).join('');
+}
+
+async function loadList() {
+  try {
+    const data = await api.listCharacters();
+    state.characters = Array.isArray(data) ? data : (data.characters || []);
+  } catch { state.characters = []; }
+  renderWelcome();
+}
+
+async function openCharacter(id) {
+  let c;
+  try { c = await api.getCharacter(id); } catch { return; }
+  state.character = c;
+  state.tab = 'personaje';
+  state.feed = [];
+  state.lastSync = 0;
+  document.documentElement.style.setProperty('--ac', COLOR.test(c.theme_color) ? c.theme_color : '#8b5cf6');
+  $('#welcome').hidden = true;
+  $('#app').hidden = false;
+  $('#app').dataset.view = 'sheet';
+  setView('sheet');
+  render();
+  startSync();
+}
+
+async function closeCharacter() {
+  stopSync();
+  state.character = null;
+  document.documentElement.style.removeProperty('--ac');
+  $('#app').hidden = true;
+  $('#welcome').hidden = false;
+  await loadList();
+}
+
+function setView(view) {
+  $('#app').dataset.view = view;
+  document.querySelectorAll('#mobile-switch [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+}
+
+/* ---------- Sincronización (polling cada 2,5 s) ---------- */
+let timer = null, running = false, pendingWrites = 0;
+
+function schedule(ms) { clearTimeout(timer); if (running) timer = setTimeout(tick, ms); }
+function startSync() { stopSync(); running = true; schedule(0); }
+function stopSync() { running = false; clearTimeout(timer); }
+
+const hydrated = (c) => (c && c.id ? c : c && c.character ? c.character : null);
+
+async function tick() {
+  if (!running || !state.character) return;
+  if (document.hidden) return schedule(SYNC_MS);
+  const id = state.character.id;
+  try {
+    const d = await api.sync(state.lastSync, id);
+    if (!running || !state.character || state.character.id !== id) return;
+    if (d.serverTime) state.lastSync = d.serverTime;
+    if (Array.isArray(d.feed) && d.feed.length) {
+      const seen = new Set(state.feed.map((r) => r.id));
+      state.feed = [...d.feed.filter((r) => !seen.has(r.id)), ...state.feed]
+        .sort((a, b) => b.id - a.id).slice(0, 50);
+    }
+    const fresh = hydrated(d.character);
+    if (d.characterUpdated && fresh && pendingWrites === 0) {
+      state.character = fresh;
+      if (isEditing()) state.dirty = true; else render();
+    }
+    setStatus(true);
+  } catch { setStatus(false); }
+  schedule(SYNC_MS);
+}
+
+/* ---------- Acciones ---------- */
+async function write(fn) {
+  pendingWrites++;
+  try { return await fn(); }
+  catch { await refresh(); }          // el error ya se muestra con el toast; se restaura el estado real
+  finally { pendingWrites--; }
+}
+
+async function refresh() {
+  if (!state.character) return;
+  try { state.character = await api.getCharacter(state.character.id); render(); } catch { /* sin conexión */ }
+}
+
+ctx.actions.setLevel = async (value) => {
+  const c = state.character;
+  const n = clampLevel(value);
+  if (n === clampLevel(c.level)) return render();
+  c.level = n;
+  render();
+  await write(() => api.updateCharacter(c.id, { level: n }));
+};
+
+ctx.actions.setVital = async (field, raw) => {
+  const c = state.character;
+  let v = Math.trunc(Number(raw));
+  if (!Number.isFinite(v)) return render();
+  v = Math.max(0, field === 'hp_current' ? Math.min(v, c.hp_max) : v);
+  if (v === c[field]) return render();
+  c[field] = v;
+  render();
+  await write(() => api.updateCharacter(c.id, { [field]: v }));
+};
+
+ctx.actions.setResource = async (id, change) => {
+  const c = state.character;
+  const r = c.resources.find((x) => x.id === id);
+  if (!r) return;
+  const level = clampLevel(c.level);
+  const max = resourceMax(r, level);
+  const cur = resourceCurrent(r, level);
+  const target = 'pip' in change ? (cur === change.pip ? change.pip - 1 : change.pip) : cur + change.delta;
+  const next = Math.max(0, Math.min(max, target));
+  if (next === cur) return;
+  r.current_val = next;
+  render();
+  await write(() => api.changeResource(id, 'pip' in change ? { set: next } : { delta: next - cur }));
+};
+
+ctx.actions.promptRest = async () => {
+  const kind = await ask('Recuperar recursos', '<p>Elige el tipo de descanso.</p>',
+    [['Descanso corto', 'Descanso corto'], ['Descanso largo', 'Descanso largo'], ['x', 'Cancelar']]);
+  if (kind === 'x') return;
+  const c = state.character;
+  const level = clampLevel(c.level);
+  c.resources.forEach((r) => {
+    if (kind === 'Descanso largo' || r.reset_on === kind) r.current_val = resourceMax(r, level);
+  });
+  render();
+  await write(async () => { await api.rest(c.id, kind); await refresh(); });
+  toast('Recursos recuperados.');
+};
+
+/* ---------- Arranque ---------- */
+api.setErrorHandler((msg) => toast(msg, 'err'));
+initSheetPane(ctx);
+
+$('#character-list').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-id]');
+  if (b) openCharacter(b.dataset.id);
+});
+$('#btn-switch-char').addEventListener('click', closeCharacter);
+$('#mobile-switch').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-view]');
+  if (b) setView(b.dataset.view);
+});
+$('#sheet-pane').addEventListener('focusout', () => {
+  setTimeout(() => { if (state.dirty && !isEditing()) render(); }, 0);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && running) schedule(0); });
+
+loadList();

@@ -1,0 +1,8 @@
+name = "dnd-portal"
+compatibility_date = "2026-12-13"
+pages_build_output_dir = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dnd-character-sheets"
+database_id = "5ef11e0b-f675-4d51-9f8e-0f221a981247"

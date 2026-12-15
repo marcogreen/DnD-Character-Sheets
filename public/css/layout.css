@@ -1,0 +1,79 @@
+/* Bienvenida */
+.welcome {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+.character-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--gap);
+  margin-top: 24px;
+}
+
+/* App: móvil primero */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.mobile-switch {
+  display: flex;
+  background: var(--p);
+  border-bottom: 1px solid var(--line);
+}
+.mobile-switch button {
+  flex: 1;
+  padding: 10px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--mut);
+}
+.mobile-switch button.active { color: var(--tx); border-bottom-color: var(--ac); }
+
+.shared-pane,
+.sheet-pane {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.shared-pane { background: var(--p); padding: 16px; }
+
+/* En móvil solo se ve una vista a la vez */
+.app[data-view="sheet"] .shared-pane { display: none; }
+.app[data-view="shared"] .sheet-pane { display: none; }
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--gap);
+}
+
+/* Cabecera fija de la hoja */
+.sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--gap);
+  padding: 10px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.sheet-content { padding: 16px; }
+
+/* Escritorio */
+@media (min-width: 900px) {
+  .app {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    overflow: hidden;
+  }
+  .mobile-switch { display: none; }
+  .app[data-view] .shared-pane,
+  .app[data-view] .sheet-pane { display: block; }
+}
