@@ -7,7 +7,7 @@ import {
   requireDM
 } from "../_middleware.js";
 
-const PASSWORD_ITERATIONS = 310000;
+const PASSWORD_ITERATIONS = 100000;
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 128;
 const encoder = new TextEncoder();
