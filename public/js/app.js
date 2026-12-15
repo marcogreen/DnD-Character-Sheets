@@ -1,6 +1,8 @@
 import * as api from './api.js';
-import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent } from './rules.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
+import { initCardList } from './ui/cardList.js';
+import { initDmEditor } from './ui/dmEditor.js';
 
 const SYNC_MS = 2500;
 const $ = (s) => document.querySelector(s);
@@ -11,9 +13,13 @@ const state = {
   character: null,
   tab: 'personaje',
   compendio: 'spells',
-  feed: [],        // lo mostrará sharedPane.js (paso 40)
+  feed: [],
   lastSync: 0,
   dirty: false,
+  dm: false,
+  filters: {},
+  open: new Set(),
+  openPanels: new Set(),
 };
 const ctx = { state, actions: {}, render: () => render() };
 
@@ -32,6 +38,25 @@ function ask(title, bodyHtml, buttons) {
     d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
       <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
     d.addEventListener('close', () => { const v = d.returnValue || 'x'; d.remove(); resolve(v); });
+    $('#modal-root').append(d);
+    d.showModal();
+  });
+}
+
+function askForm(title, bodyHtml, buttons) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
+      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
+
+    d.addEventListener('close', () => {
+      const form = d.querySelector('form');
+      const f = [...form.querySelectorAll('input')].map((input) => input.value);
+      const v = d.returnValue || 'x';
+      d.remove();
+      resolve({ v, f });
+    });
+
     $('#modal-root').append(d);
     d.showModal();
   });
@@ -147,6 +172,13 @@ async function refresh() {
   try { state.character = await api.getCharacter(state.character.id); render(); } catch { /* sin conexión */ }
 }
 
+ctx.write = write;
+ctx.refresh = refresh;
+ctx.ask = ask;
+ctx.askForm = askForm;
+ctx.toast = toast;
+ctx.closeCharacter = closeCharacter;
+
 ctx.actions.setLevel = async (value) => {
   const c = state.character;
   const n = clampLevel(value);
@@ -196,9 +228,64 @@ ctx.actions.promptRest = async () => {
   toast('Recursos recuperados.');
 };
 
+ctx.actions.useEntry = async (entryId, section) => {
+  const c = state.character;
+  if (!c) return;
+
+  const entries = c.entries?.[section] || [];
+  const entry = entries.find((item) => item.id === entryId);
+  if (!entry) return;
+
+  const costs = parseJson(entry.spend_json, []);
+  if (!Array.isArray(costs) || !costs.length) return;
+
+  const level = clampLevel(c.level);
+  const changes = [];
+
+  for (const [resourceId, amount] of costs) {
+    const resource = c.resources.find((item) =>
+      String(item.id) === String(resourceId) ||
+      String(item.id) === `${c.id}:${resourceId}`
+    );
+    const cost = Math.trunc(Number(amount));
+
+    if (!resource || !Number.isFinite(cost) || cost <= 0) {
+      toast('No se pudo validar el coste de esta acción.', 'err');
+      return;
+    }
+
+    const current = resourceCurrent(resource, level);
+    if (current < cost) {
+      toast(`No tienes suficientes ${resource.name}.`, 'err');
+      return;
+    }
+
+    changes.push({ resource, cost, current });
+  }
+
+  changes.forEach(({ resource, cost }) => {
+    resource.current_val -= cost;
+  });
+  render();
+
+  const result = await write(() => Promise.all(
+    changes.map(({ resource, cost }) =>
+      api.changeResource(resource.id, { delta: -cost })
+    )
+  ));
+
+  if (result !== undefined) {
+    await refresh();
+    toast('Acción utilizada.');
+  }
+};
+
 /* ---------- Arranque ---------- */
 api.setErrorHandler((msg) => toast(msg, 'err'));
 initSheetPane(ctx);
+initCardList(ctx);
+initDmEditor(ctx);
+$('#btn-dm').hidden = false;
 
 $('#character-list').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-id]');

@@ -12,6 +12,54 @@ const STATS = [['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], [
 export const renderAddButton = (section, name) =>
   `<div class="tools"><button data-dm="add" data-section="${section}">\u2795 A\u00f1adir ${name}</button></div>`;
 
+/* ---------- Editor de recursos ---------- */
+function renderResourceEditor(r, index) {
+  const id = e(r.id);
+  const progression = r.by_level_json
+    ? (Array.isArray(r.by_level_json)
+        ? r.by_level_json
+        : parseJson(r.by_level_json, [])
+      ).join(', ')
+    : '';
+
+  return `<div class="cfg resource-editor">
+    <div class="tools">
+      <button data-dm="rup" data-id="${id}">▲ Subir</button>
+      <button data-dm="rdown" data-id="${id}">▼ Bajar</button>
+      <button data-dm="rdup" data-id="${id}">Duplicar</button>
+      <button class="danger" data-dm="rdel" data-id="${id}">Eliminar</button>
+    </div>
+
+    <small>ID: ${id}</small>
+
+    <label>Nombre
+      <input data-rf="name" data-id="${id}" value="${e(r.name)}">
+    </label>
+
+    <label>Máximo base
+      <input type="number" min="0" max="100000"
+        data-rf="max_base" data-id="${id}" value="${r.max_base}">
+    </label>
+
+    <label>Recuperación
+      <select data-rf="reset_on" data-id="${id}">
+        <option value="Descanso corto" ${r.reset_on === 'Descanso corto' ? 'selected' : ''}>Descanso corto</option>
+        <option value="Descanso largo" ${r.reset_on === 'Descanso largo' ? 'selected' : ''}>Descanso largo</option>
+      </select>
+    </label>
+
+    <label>Nivel mínimo
+      <input type="number" min="1" max="20"
+        data-rf="min_level" data-id="${id}" value="${r.min_level}">
+    </label>
+
+    <label>Progresión por nivel (20 valores separados por comas)
+      <textarea data-rf="by_level_json" data-id="${id}"
+        placeholder="Vacío = usar máximo base">${e(progression)}</textarea>
+    </label>
+  </div>`;
+}
+
 /* ---------- Marcado ---------- */
 export function renderEntryEditor(en, section) {
   const id = e(en.id);
@@ -56,7 +104,17 @@ export function renderDmPanel(c, ctx) {
     <label>Velocidad<input data-cf="speed" value="${e(c.speed)}"></label>
     ${STATS.map(([k, l]) => `<label>${l}<input type="number" min="1" max="30" data-cf="stat" data-sk="${k}" value="${e(stats[k] ?? 10)}"></label>`).join('')}
     <label>Nivel m\u00e1ximo de conjuro por nivel de personaje (20 n\u00fameros; vac\u00edo = sin l\u00edmite)<input data-cf="spell_levels" value="${e(spell)}"></label>
-    <small>IDs de recursos para \u00abGasta recursos\u00bb: ${e(resIds)}</small>
+    <small>IDs de recursos para «Gasta recursos»: ${e(resIds)}</small>
+
+    <details class="cfg" open>
+      <summary>Administrar recursos (${c.resources.length})</summary>
+      <div class="tools">
+        <button data-dm="radd">➕ Añadir recurso</button>
+      </div>
+      ${c.resources.length
+        ? c.resources.map((r, i) => renderResourceEditor(r, i)).join('')
+        : '<p class="muted">Este personaje no tiene recursos.</p>'}
+    </details>
     <div class="tools">
       <button data-dm="export">Exportar copia de seguridad</button>
       <button data-dm="pw">Cambiar contrase\u00f1a</button>
@@ -168,6 +226,152 @@ async function deleteEntry(ctx, id) {
 }
 
 /* ---------- Acciones de personaje ---------- */
+function resourcePayload(r) {
+  const progression = String(r.by_level_json ?? '').trim();
+
+  let by_level_json = null;
+
+  if (progression) {
+    const values = progression.split(/[,;\s]+/).map(Number);
+
+    if (
+      values.length !== 20 ||
+      !values.every((n) => Number.isInteger(n) && n >= 0 && n <= 100000)
+    ) {
+      throw new Error('La progresión debe contener exactamente 20 números enteros no negativos.');
+    }
+
+    by_level_json = values;
+  }
+
+  return {
+    name: String(r.name).trim(),
+    max_base: Math.trunc(Number(r.max_base)),
+    reset_on: r.reset_on,
+    min_level: Math.trunc(Number(r.min_level)),
+    by_level_json,
+    sort_order: Math.max(0, Math.trunc(Number(r.sort_order)) || 0),
+  };
+}
+
+async function saveResource(ctx, id, field, raw) {
+  const c = ctx.state.character;
+  const r = c.resources.find((x) => String(x.id) === String(id));
+  if (!r) return;
+
+  const updated = { ...r, [field]: raw };
+
+  try {
+    const payload = resourcePayload(updated);
+
+    if (
+      !payload.name ||
+      !Number.isInteger(payload.max_base) ||
+      payload.max_base < 0 ||
+      !Number.isInteger(payload.min_level) ||
+      payload.min_level < 1 ||
+      payload.min_level > 20
+    ) {
+      throw new Error('Revisa el nombre, máximo y nivel mínimo del recurso.');
+    }
+
+    await ctx.write(async () => {
+      await api.updateResource(id, payload);
+      await ctx.refresh();
+    });
+  } catch (err) {
+    ctx.toast(err.message || 'No se pudo guardar el recurso.', 'err');
+    ctx.render();
+  }
+}
+
+async function createResource(ctx, base = {}) {
+  const c = ctx.state.character;
+  const last = Math.max(-1, ...c.resources.map((r) => Number(r.sort_order) || 0));
+
+  const payload = {
+    character_id: c.id,
+    name: 'Nuevo recurso',
+    max_base: 1,
+    reset_on: 'Descanso largo',
+    min_level: 1,
+    by_level_json: null,
+    sort_order: last + 1,
+    ...base,
+  };
+
+  if (await ctx.write(() => api.createResource(payload))) {
+    await ctx.refresh();
+    ctx.toast('Recurso creado.');
+  }
+}
+
+async function duplicateResource(ctx, id) {
+  const r = ctx.state.character.resources.find((x) => String(x.id) === String(id));
+  if (!r) return;
+
+  await createResource(ctx, {
+    name: `${r.name} (copia)`,
+    max_base: r.max_base,
+    reset_on: r.reset_on,
+    min_level: r.min_level,
+    by_level_json: r.by_level_json
+      ? (Array.isArray(r.by_level_json)
+          ? r.by_level_json
+          : parseJson(r.by_level_json, []))
+      : null,
+  });
+}
+
+async function moveResource(ctx, id, direction) {
+  const c = ctx.state.character;
+  const resources = c.resources;
+  const index = resources.findIndex((r) => String(r.id) === String(id));
+  if (index < 0) return;
+
+  const target = index + direction;
+  if (target < 0 || target >= resources.length) return;
+
+  [resources[index], resources[target]] =
+    [resources[target], resources[index]];
+
+  const updates = resources.map((r, i) => ({
+    ...r,
+    sort_order: i,
+  }));
+
+  try {
+    await ctx.write(async () => {
+      for (const r of updates) {
+        await api.updateResource(r.id, resourcePayload(r));
+      }
+      await ctx.refresh();
+    });
+  } catch {
+    await ctx.refresh();
+  }
+}
+
+async function deleteResource(ctx, id) {
+  const c = ctx.state.character;
+  const r = c.resources.find((x) => String(x.id) === String(id));
+  if (!r) return;
+
+  const v = await ctx.ask(
+    'Eliminar recurso',
+    `<p>¿Eliminar definitivamente el recurso «${e(r.name)}»?</p>
+     <p class="muted">Las habilidades que lo referencien dejarán de poder gastarlo.</p>`,
+    [['ok', 'Eliminar'], ['x', 'Cancelar']]
+  );
+
+  if (v !== 'ok') return;
+
+  if (await ctx.write(() => api.deleteResource(id))) {
+    await ctx.refresh();
+    ctx.toast('Recurso eliminado.');
+  }
+}
+
 async function saveCharacter(ctx, field, raw, sk) {
   const c = ctx.state.character;
   let patch;
@@ -210,14 +414,45 @@ async function exportBackup(ctx) {
 
 /* ---------- Acceso del DM ---------- */
 async function login(ctx) {
-  const { v, f } = await ctx.askForm('Acceso del DM',
-    `<input type="password" autocomplete="current-password" placeholder="Contrase\u00f1a">
-     <input type="password" autocomplete="new-password" placeholder="Repite la contrase\u00f1a (solo al crearla)">
-     <p class="muted">Primera vez: escribe la contrase\u00f1a dos veces y pulsa \u00abCrear contrase\u00f1a\u00bb.</p>`,
-    [['login', 'Entrar'], ['setup', 'Crear contrase\u00f1a'], ['x', 'Cancelar']]);
+  const { v, f } = await ctx.askForm(
+    'Acceso del DM',
+    `<div class="dm-auth-fields">
+       <input type="password" autocomplete="current-password" placeholder="Contraseña">
+       <input type="password" autocomplete="new-password" placeholder="Repite la contraseña">
+       <input type="password" autocomplete="off" placeholder="Secreto de configuración">
+     </div>
+     <p class="muted">Para crear la contraseña por primera vez necesitas el secreto de configuración.</p>`,
+    [['login', 'Entrar'], ['setup', 'Crear contraseña'], ['x', 'Cancelar']]
+  );
+
   if (v === 'x') return;
-  if (v === 'setup' && (f[0].length < 6 || f[0] !== f[1])) return ctx.toast('M\u00ednimo 6 caracteres y deben coincidir.', 'err');
-  try { await api.dmAuth(v, f[0]); } catch { return; }
+
+  if (v === 'login') {
+    if (f[0].length < 12 || f[0].length > 128) {
+      return ctx.toast('La contraseña debe tener entre 12 y 128 caracteres.', 'err');
+    }
+
+    try {
+      await api.dmAuth('login', f[0]);
+    } catch {
+      return;
+    }
+  } else if (v === 'setup') {
+    if (f[0].length < 12 || f[0].length > 128 || f[0] !== f[1]) {
+      return ctx.toast('La contraseña debe tener entre 12 y 128 caracteres y ambas entradas deben coincidir.', 'err');
+    }
+
+    if (!f[2]) {
+      return ctx.toast('Falta el secreto de configuración.', 'err');
+    }
+
+    try {
+      await api.dmAuth('setup', f[0], undefined, f[2]);
+    } catch {
+      return;
+    }
+  }
+
   ctx.state.dm = true;
   ctx.render();
   ctx.toast('Modo DM activo.');
@@ -228,7 +463,9 @@ async function changePassword(ctx) {
     '<input type="password" autocomplete="current-password" placeholder="Contrase\u00f1a actual"><input type="password" autocomplete="new-password" placeholder="Contrase\u00f1a nueva">',
     [['ok', 'Guardar'], ['x', 'Cancelar']]);
   if (v !== 'ok') return;
-  if (f[1].length < 6) return ctx.toast('M\u00ednimo 6 caracteres.', 'err');
+  if (f[1].length < 12 || f[1].length > 128) {
+    return ctx.toast('La contraseña debe tener entre 12 y 128 caracteres.', 'err');
+  }
   try { await api.dmAuth('change', f[0], f[1]); ctx.toast('Contrase\u00f1a cambiada.'); } catch { /* ya mostrado */ }
 }
 
@@ -251,8 +488,13 @@ export function initDmEditor(ctx) {
   root.addEventListener('change', (ev) => {
     const t = ev.target;
     if (!ctx.state.dm) return;
-    if (t.dataset.ef) saveEntry(ctx, t.dataset.id, t.dataset.ef, t.type === 'checkbox' ? t.checked : t.value, t.dataset.mk);
-    else if (t.dataset.cf) saveCharacter(ctx, t.dataset.cf, t.value, t.dataset.sk);
+    if (t.dataset.ef) {
+      saveEntry(ctx, t.dataset.id, t.dataset.ef, t.type === 'checkbox' ? t.checked : t.value, t.dataset.mk);
+    } else if (t.dataset.cf) {
+      saveCharacter(ctx, t.dataset.cf, t.value, t.dataset.sk);
+    } else if (t.dataset.rf) {
+      saveResource(ctx, t.dataset.id, t.dataset.rf, t.value);
+    }
   });
 
   root.addEventListener('click', async (ev) => {
@@ -260,6 +502,11 @@ export function initDmEditor(ctx) {
     if (!b || !ctx.state.dm) return;
     const a = b.dataset.dm, id = b.dataset.id;
     if (a === 'add') await createEntry(ctx, b.dataset.section);
+    else if (a === 'radd') await createResource(ctx);
+    else if (a === 'rdup') await duplicateResource(ctx, id);
+    else if (a === 'rup') await moveResource(ctx, id, -1);
+    else if (a === 'rdown') await moveResource(ctx, id, 1);
+    else if (a === 'rdel') await deleteResource(ctx, id);
     else if (a === 'up') await moveEntry(ctx, id, -1);
     else if (a === 'down') await moveEntry(ctx, id, 1);
     else if (a === 'dup') await duplicateEntry(ctx, id);

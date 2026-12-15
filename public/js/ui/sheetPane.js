@@ -1,20 +1,20 @@
+
 import {
-  escapeHtml as e, clampLevel, isEntryVisible, spellLevels, abilityModifier, formatMod
+  escapeHtml as e, clampLevel, spellLevels, abilityModifier, formatMod
 } from '../rules.js';
 import { renderResourcePanel, bindResourceBar } from './resourceBar.js';
+import { mountCardSlots } from './cardList.js';
+import { renderDmPanel } from './dmEditor.js';
 
 const $ = (s) => document.querySelector(s);
 const ABILITIES = [['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR']];
 const LABELS = { abilities: 'habilidades', spells: 'conjuros', animals: 'animales', inventory: 'objetos' };
 const COMPENDIO = [['spells', 'Conjuros'], ['animals', 'Animales']];
 
-// Hueco donde cardList.js (paso 38) montará las tarjetas.
 function slot(c, section, level) {
   const list = (c.entries && c.entries[section]) || [];
-  const levels = spellLevels(c);
-  const n = list.filter((en) => isEntryVisible(en, section, level, levels)).length;
   return `<section class="card-slot" data-section="${section}">
-    <p class="muted">${n} de ${list.length} ${LABELS[section]} disponibles a nivel ${level}.</p>
+    <p class="muted">${list.length} ${LABELS[section]}.</p>
   </section>`;
 }
 
@@ -38,35 +38,49 @@ function vitals(c) {
   }).join('')}</div>`;
 }
 
-function compendio(c, level, ctx) {
+function compendio(c, ctx) {
   const available = COMPENDIO.filter(([k]) => c.entries && c.entries[k] && c.entries[k].length);
   if (!available.length) return '<p class="empty">Este personaje no tiene conjuros ni animales.</p>';
   if (!available.some(([k]) => k === ctx.state.compendio)) ctx.state.compendio = available[0][0];
   const chips = available.map(([k, label]) =>
     `<button class="chip ${ctx.state.compendio === k ? 'on' : ''}" data-compendio="${k}">${label}</button>`).join('');
-  return `<div class="chips">${chips}</div>${slot(c, ctx.state.compendio, level)}`;
+  return `<div class="chips">${chips}</div>${slot(c, ctx.state.compendio, clampLevel(c.level))}`;
 }
 
 export function renderSheetPane(ctx) {
   const { state } = ctx;
   const c = state.character;
   if (!c) return;
-  const level = clampLevel(c.level);
 
-  $('#char-title').innerHTML = `<b>${e(c.character_name)}</b><small>${e(c.short_class)}${c.player_name ? ' \u00b7 ' + e(c.player_name) : ''}</small>`;
+  const level = clampLevel(c.level);
+  $('#char-title').innerHTML = `<b>${e(c.character_name)}</b><small>${e(c.short_class)}${c.player_name ? ' · ' + e(c.player_name) : ''}</small>`;
   $('#level-select').value = String(level);
-  document.querySelectorAll('.tabs [data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+  document.querySelectorAll('.tabs [data-tab]').forEach((b) =>
+    b.classList.toggle('active', b.dataset.tab === state.tab)
+  );
 
   let html;
   if (state.tab === 'inventario') html = slot(c, 'inventory', level);
-  else if (state.tab === 'compendio') html = compendio(c, level, ctx);
+  else if (state.tab === 'compendio') html = compendio(c, ctx);
   else html = vitals(c) + renderResourcePanel(c) + slot(c, 'abilities', level);
+
   $('#sheet-content').innerHTML = html;
+
+  // Montar las tarjetas reales en los espacios de cada sección.
+  mountCardSlots(ctx);
+
+  // El panel de administración solo aparece en modo DM.
+  if (state.dm) {
+    $('#sheet-content').insertAdjacentHTML('beforeend', renderDmPanel(c, ctx));
+  }
 }
 
 export function initSheetPane(ctx) {
   const levelSel = $('#level-select');
-  levelSel.innerHTML = Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">Nivel ${i + 1}</option>`).join('');
+  levelSel.innerHTML = Array.from({ length: 20 }, (_, i) =>
+    `<option value="${i + 1}">Nivel ${i + 1}</option>`
+  ).join('');
+
   levelSel.addEventListener('change', () => ctx.actions.setLevel(levelSel.value));
 
   document.querySelector('.tabs').addEventListener('click', (ev) => {
@@ -83,11 +97,13 @@ export function initSheetPane(ctx) {
     const el = ev.target.closest('[data-vital]');
     if (el) ctx.actions.setVital(el.dataset.vital, el.value);
   });
+
   content.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-compendio]');
     if (!b) return;
     ctx.state.compendio = b.dataset.compendio;
     ctx.render();
   });
+
   bindResourceBar(content, ctx);
 }

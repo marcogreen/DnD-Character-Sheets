@@ -32,7 +32,10 @@ function entriesFor(ctx, section) {
 function spendPairs(en, c) {
   const raw = parseJson(en.spend_json, []);
   if (!Array.isArray(raw)) return [];
-  return raw.map(([id, n]) => { const r = c.resources.find((x) => x.id === id); return r && [r, n]; }).filter(Boolean);
+  return raw.map(([id, n]) => { const r = c.resources.find((x) =>
+    String(x.id) === String(id) ||
+    String(x.id) === `${c.id}:${id}`
+  ); return r && [r, n]; }).filter(Boolean);
 }
 
 function inventoryMeta(en) {

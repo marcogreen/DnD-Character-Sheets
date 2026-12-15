@@ -23,15 +23,26 @@ export const EDITABLE_FIELDS = new Set([
 ]);
 
 export function validateId(id) {
+  if (typeof id !== "string" || id.length === 0) {
+    throw new HttpError("ID de entrada no válido.", 400);
+  }
+
+  let decoded;
+
+  try {
+    decoded = decodeURIComponent(id);
+  } catch {
+    throw new HttpError("ID de entrada no válido.", 400);
+  }
+
   if (
-    typeof id !== "string" ||
-    id.length === 0 ||
-    id.length > 150
+    decoded.length === 0 ||
+    decoded.length > 150
   ) {
     throw new HttpError("ID de entrada no válido.", 400);
   }
 
-  return id;
+  return decoded;
 }
 
 function validateText(value, field, maxLength, nullable = false) {

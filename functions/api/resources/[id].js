@@ -2,7 +2,13 @@
 import { HttpError, json, readJson } from "../../_middleware.js";
 
 function parseId(context) {
-  const id = context.params.id;
+  let id;
+
+  try {
+    id = decodeURIComponent(context.params.id);
+  } catch {
+    throw new HttpError("ID de recurso no válido.", 400);
+  }
 
   if (
     typeof id !== "string" ||
@@ -356,14 +362,9 @@ export async function onRequestPatch(context) {
     body.characterId
   );
 
-  const routeResource = await getResource(
-    context.env.DB,
-    resourceId
-  );
-
-  if (routeResource.character_id !== character.id) {
+  if (resourceId !== character.id) {
     throw new HttpError(
-      "El recurso no pertenece a ese personaje.",
+      "El ID del personaje no coincide con la ruta.",
       400
     );
   }
@@ -383,7 +384,14 @@ export async function onRequestPatch(context) {
   const restored = [];
 
   for (const resource of resources) {
-    if (resource.reset_on !== body.rest) continue;
+    const recovers =
+      resource.reset_on === body.rest ||
+      (
+        body.rest === "Descanso largo" &&
+        resource.reset_on === "Descanso corto"
+      );
+
+    if (!recovers) continue;
 
     const max = getResourceMax(resource, character.level);
 
@@ -449,3 +457,195 @@ export async function onRequestPatch(context) {
     restored
   });
 }
+
+function validateStructuralFields(body) {
+  const allowedFields = [
+    "name",
+    "max_base",
+    "reset_on",
+    "min_level",
+    "by_level_json",
+    "sort_order"
+  ];
+
+  const unknown = Object.keys(body).filter(
+    field => !allowedFields.includes(field)
+  );
+
+  if (unknown.length > 0) {
+    throw new HttpError(
+      `Campos no permitidos: ${unknown.join(", ")}.`,
+      400
+    );
+  }
+
+  if (
+    typeof body.name !== "string" ||
+    body.name.trim().length === 0 ||
+    body.name.trim().length > 150
+  ) {
+    throw new HttpError("El nombre del recurso no es válido.", 400);
+  }
+
+  if (
+    !Number.isInteger(body.max_base) ||
+    body.max_base < 0 ||
+    body.max_base > 100000
+  ) {
+    throw new HttpError("El máximo del recurso no es válido.", 400);
+  }
+
+  if (
+    body.reset_on !== "Descanso corto" &&
+    body.reset_on !== "Descanso largo"
+  ) {
+    throw new HttpError("Tipo de recuperación no válido.", 400);
+  }
+
+  if (
+    !Number.isInteger(body.min_level) ||
+    body.min_level < 1 ||
+    body.min_level > 20
+  ) {
+    throw new HttpError("El nivel mínimo no es válido.", 400);
+  }
+
+  if (
+    !Number.isInteger(body.sort_order) ||
+    body.sort_order < 0 ||
+    body.sort_order > 100000
+  ) {
+    throw new HttpError("El orden del recurso no es válido.", 400);
+  }
+
+  let byLevelJson = null;
+
+  if (body.by_level_json !== null) {
+    let values = body.by_level_json;
+
+    if (typeof values === "string") {
+      try {
+        values = JSON.parse(values);
+      } catch {
+        throw new HttpError(
+          "La progresión por nivel no contiene JSON válido.",
+          400
+        );
+      }
+    }
+
+    if (
+      !Array.isArray(values) ||
+      values.length !== 20 ||
+      !values.every(
+        value =>
+          Number.isInteger(value) &&
+          value >= 0 &&
+          value <= 100000
+      )
+    ) {
+      throw new HttpError(
+        "La progresión debe contener exactamente 20 valores enteros no negativos.",
+        400
+      );
+    }
+
+    byLevelJson = JSON.stringify(values);
+  }
+
+  return {
+    name: body.name.trim(),
+    max_base: body.max_base,
+    reset_on: body.reset_on,
+    min_level: body.min_level,
+    by_level_json: byLevelJson,
+    sort_order: body.sort_order
+  };
+}
+
+// PUT /api/resources/:id
+// DM-only: update resource configuration.
+export async function onRequestPut(context) {
+  const { requireDM } = await import("../../_middleware.js");
+  await requireDM(context.request, context.env);
+
+  const resourceId = parseId(context);
+  const body = await readJson(context.request);
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new HttpError("Solicitud no válida.", 400);
+  }
+
+  const values = validateStructuralFields(body);
+
+  const resource = await getResource(context.env.DB, resourceId);
+  const character = await getCharacter(
+    context.env.DB,
+    resource.character_id
+  );
+
+  const max = values.by_level_json
+    ? JSON.parse(values.by_level_json)[character.level - 1]
+    : values.max_base;
+
+  const current = Math.min(resource.current_val, max);
+  const now = Date.now();
+
+  await context.env.DB
+    .prepare(`
+      UPDATE resources
+      SET
+        name = ?,
+        current_val = ?,
+        max_base = ?,
+        reset_on = ?,
+        min_level = ?,
+        by_level_json = ?,
+        sort_order = ?,
+        updated_at = ?
+      WHERE id = ?
+    `)
+    .bind(
+      values.name,
+      current,
+      values.max_base,
+      values.reset_on,
+      values.min_level,
+      values.by_level_json,
+      values.sort_order,
+      now,
+      resourceId
+    )
+    .run();
+
+  const updated = await getResource(context.env.DB, resourceId);
+
+  return json({
+    resource: {
+      ...updated,
+      max_current: max
+    }
+  });
+}
+
+// DELETE /api/resources/:id
+// DM-only: delete a resource.
+export async function onRequestDelete(context) {
+  const { requireDM } = await import("../../_middleware.js");
+  await requireDM(context.request, context.env);
+
+  const resourceId = parseId(context);
+  const resource = await getResource(context.env.DB, resourceId);
+
+  await context.env.DB
+    .prepare("DELETE FROM resources WHERE id = ?")
+    .bind(resourceId)
+    .run();
+
+  return json({
+    success: true,
+    id: resourceId,
+    character_id: resource.character_id
+  });
+}
+

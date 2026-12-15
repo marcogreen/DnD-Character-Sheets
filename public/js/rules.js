@@ -1,7 +1,7 @@
 // Funciones puras de reglas. Portadas del prototipo (index(2).html).
 // Aceptan tanto nombres de D1 (snake_case) como los del prototipo (camelCase).
 
-const parseJson = (v, fallback = null) => {
+export const parseJson = (v, fallback = null) => {
   if (v == null || v === '') return fallback;
   if (typeof v !== 'string') return v;
   try { return JSON.parse(v); } catch { return fallback; }
