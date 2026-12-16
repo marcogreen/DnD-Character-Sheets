@@ -78,9 +78,10 @@ function preparedSpellCard(c, ctx) {
   const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id));
   const limits = spellPreparationLimits(c);
   const counts = preparedSpellCounts(c, ids);
-  const pactSlots = c.id === 'brujo' ? c.resources?.find(resource => resource.id === 'brujo:espacios') : null;
-  const pactSlotsCurrent = pactSlots ? resourceCurrent(pactSlots, clampLevel(c.level)) : 0;
-  const pactSlotsMax = pactSlots ? resourceMax(pactSlots, clampLevel(c.level)) : 0;
+  const castSlotsId = c.id === 'brujo' ? 'brujo:espacios' : c.id === 'paladin' ? 'paladin:espacios' : null;
+  const castSlots = castSlotsId ? c.resources?.find(resource => resource.id === castSlotsId) : null;
+  const castSlotsCurrent = castSlots ? resourceCurrent(castSlots, clampLevel(c.level)) : 0;
+  const castSlotsMax = castSlots ? resourceMax(castSlots, clampLevel(c.level)) : 0;
   const open = ctx.state.open.has('prepared-spells');
   const countLabel = limits.rule === 'Sin progresión automática configurada' && !limits.maxSpells && !limits.maxCantrips && !limits.maxArcanum
     ? 'Sin límite automático configurado'
@@ -91,7 +92,7 @@ function preparedSpellCard(c, ctx) {
     </button>
     <div class="bd"><div>
       <p class="muted">${e(limits.rule)}</p>
-      ${pactSlots ? `<p class="prepared-slots">Espacios de conjuro de pacto: <b>${pactSlotsCurrent}/${pactSlotsMax}</b></p>` : ''}
+      ${castSlots ? `<p class="prepared-slots">${c.id === 'brujo' ? 'Espacios de conjuro de pacto' : 'Espacios de conjuro'}: <b>${castSlotsCurrent}/${castSlotsMax}</b></p>` : ''}
       ${spells.length ? `<div class="prepared-spell-list">${spells.map(entry => {
         const timing = TIMING[entry.timing]?.label || entry.timing || 'Acción';
         return `<article class="prepared-spell">
@@ -99,8 +100,8 @@ function preparedSpellCard(c, ctx) {
           ${entry.cost ? `<small>${e(entry.cost)}</small>` : ''}
           ${!isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm) ? '<small class="spell-unavailable">No disponible a este nivel; puedes quitarlo desde Compendio.</small>' : ''}
           <p>${formatRichText(entry.summary || '')}</p>
-          ${c.id === 'brujo' && pactSlots && !isCantrip(entry) && !isMysticArcanum(entry) && isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm)
-            ? `<button class="prepared-spell-cast" type="button" data-cast-prepared="${e(entry.id)}" ${pactSlotsCurrent < 1 ? 'disabled' : ''}>Gastar 1 espacio de conjuro</button>`
+          ${castSlots && !isCantrip(entry) && !isMysticArcanum(entry) && isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm)
+            ? `<button class="prepared-spell-cast" type="button" data-cast-prepared="${e(entry.id)}" ${castSlotsCurrent < 1 ? 'disabled' : ''}>Gastar 1 espacio de conjuro</button>`
             : ''}
         </article>`;
       }).join('')}</div>` : '<p class="empty">No hay conjuros seleccionados. Puedes prepararlos desde el Compendio.</p>'}
