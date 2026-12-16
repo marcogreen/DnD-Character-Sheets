@@ -78,9 +78,9 @@ function preparedSpellCard(c, ctx) {
   const limits = spellPreparationLimits(c);
   const counts = preparedSpellCounts(c, ids);
   const open = ctx.state.open.has('prepared-spells');
-  const countLabel = limits.maxSpells || limits.maxCantrips || limits.maxArcanum
-    ? `${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos`
-    : 'Sin límite automático configurado';
+  const countLabel = limits.rule === 'Sin progresión automática configurada' && !limits.maxSpells && !limits.maxCantrips && !limits.maxArcanum
+    ? 'Sin límite automático configurado'
+    : `${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos`;
   return `<section class="card prepared-spells-card ${open ? 'open' : ''}" data-timing="Action">
     <button class="hd" type="button" data-prepared-toggle aria-expanded="${open}">
       <span>Conjuros</span><span class="pill">${e(countLabel)}</span>
