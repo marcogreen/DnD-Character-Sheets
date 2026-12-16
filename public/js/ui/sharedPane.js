@@ -17,7 +17,7 @@ const MODES = [['normal', 'Normal'], ['adv', 'Ventaja'], ['dis', 'Desventaja']];
 // Estado local del menú de tiradas (no se persiste).
 const rs = {
   open: false, stage: null, die: 20, qty: 1, mode: 'normal',
-  kind: null, ability: 'str', prof: false, bonus: 0, check: 'str', last: null,
+  kind: null, ability: 'str', prof: false, bonus: 0, check: 'str',
 };
 
 const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -36,6 +36,8 @@ export function renderSharedPane(ctx) {
   </div>`;
 
   renderRoller(ctx);
+  const clearButton = $('#btn-clear-feed');
+  if (clearButton) clearButton.hidden = !state.dm;
 
   $('#feed').innerHTML = state.feed.length
     ? state.feed.map((r) => {
@@ -122,18 +124,14 @@ function renderRoller(ctx) {
     if (rs.stage === 'dice') body += diceStage();
     else if (rs.stage === 'rolls') body += rollsStage(c);
   }
-  const last = rs.last
-    ? `<div class="roll-last" style="--c:${COLOR.test(c.theme_color) ? c.theme_color : '#8b5cf6'}">
-        <small>${e(rs.last.title)}</small><b>${e(rs.last.main)}</b><small>${e(rs.last.sub)}</small></div>` : '';
   root.innerHTML = `<button type="button" class="btn-roll-open" data-roll-toggle aria-expanded="${rs.open}">\ud83c\udfb2 Tirar</button>
-    ${body}${last}`;
+    ${body}`;
 }
 
 /* ---------- Ejecutar tiradas ---------- */
 async function publish(ctx, title, res, extra = '') {
   const c = ctx.state.character;
   const sub = `${describeRoll(res)}${res.crit ? ' \u00b7 \u00a1Cr\u00edtico!' : res.fumble ? ' \u00b7 \u00a1Pifia!' : ''}${extra}`;
-  rs.last = { title, main: String(res.total), sub };
   const row = {
     id: -Date.now(), character_id: c.id, character_name: c.character_name,
     theme_color: c.theme_color, event_type: 'roll', title,

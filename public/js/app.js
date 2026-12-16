@@ -15,6 +15,7 @@ const state = {
   tab: 'personaje',
   compendio: 'spells',
   feed: [],
+  feedClearedAt: 0,
   lastSync: 0,
   dirty: false,
   dm: false,
@@ -105,6 +106,7 @@ async function openCharacter(id) {
   state.character = c;
   state.tab = 'personaje';
   state.feed = [];
+  state.feedClearedAt = 0;
   state.lastSync = 0;
   document.documentElement.style.setProperty('--ac', COLOR.test(c.theme_color) ? c.theme_color : '#8b5cf6');
   $('#welcome').hidden = true;
@@ -146,12 +148,20 @@ async function tick() {
     const d = await api.sync(state.lastSync, id);
     if (!running || !state.character || state.character.id !== id) return;
     if (d.serverTime) state.lastSync = d.serverTime;
-    if (Array.isArray(d.feed) && d.feed.length) {
-      const seen = new Set(state.feed.map((r) => r.id));
-      state.feed = [...d.feed.filter((r) => !seen.has(r.id)), ...state.feed]
-        .sort((a, b) => b.id - a.id).slice(0, 50);
-      if (pendingWrites === 0 && !isEditing()) renderSharedPane(ctx);
+    const wasCleared = Number(d.feedClearedAt) > state.feedClearedAt;
+    if (wasCleared) {
+      state.feedClearedAt = Number(d.feedClearedAt);
+      state.feed = [];
     }
+    const newRolls = Array.isArray(d.feed)
+      ? d.feed.filter((r) => r.event_type === 'roll' && r.created_at > state.feedClearedAt)
+      : [];
+    if (newRolls.length) {
+      const seen = new Set(state.feed.map((r) => r.id));
+      state.feed = [...newRolls.filter((r) => !seen.has(r.id)), ...state.feed]
+        .sort((a, b) => b.id - a.id).slice(0, 50);
+    }
+    if ((newRolls.length || wasCleared) && pendingWrites === 0 && !isEditing()) renderSharedPane(ctx);
     const fresh = hydrated(d.character);
     if (d.characterUpdated && fresh && pendingWrites === 0) {
       state.character = fresh;
@@ -301,6 +311,18 @@ initSharedPane(ctx);
 initCardList(ctx);
 initDmEditor(ctx);
 $('#btn-dm').hidden = false;
+$('#btn-clear-feed').addEventListener('click', async () => {
+  if (!state.dm) return;
+  const confirm = await ask('Borrar historial', '<p>¿Eliminar todas las tiradas anteriores de la sesión para todos los jugadores?</p>', [['ok', 'Borrar historial'], ['x', 'Cancelar']]);
+  if (confirm !== 'ok') return;
+  try {
+    const result = await api.clearFeed();
+    state.feed = [];
+    state.feedClearedAt = Number(result.clearedAt) || Date.now();
+    renderSharedPane(ctx);
+    toast('Historial de sesión borrado.');
+  } catch { /* el error ya se mostró */ }
+});
 
 $('#character-list').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-id]');

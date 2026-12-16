@@ -134,18 +134,22 @@ export async function onRequestGet(context) {
 
   const characterUpdated = Boolean(changeResult?.changed);
 
-  // Retrieve new session events.
-  // The feed is shared, so it includes events from all characters.
+  // Retrieve only roll history; resource activity is never shown in the session panel.
   const feedResult = await db
     .prepare(`
       SELECT *
       FROM session_feed
-      WHERE created_at > ?
+      WHERE event_type = 'roll' AND created_at > ?
       ORDER BY created_at ASC, id ASC
       LIMIT 50
     `)
     .bind(since)
     .all();
+
+  const clearedResult = await db
+    .prepare("SELECT value FROM app_config WHERE key = 'session_feed_cleared_at'")
+    .first();
+  const feedClearedAt = Number(clearedResult?.value) || 0;
 
   // Only load the complete character when something changed.
   const character = characterUpdated
@@ -155,6 +159,7 @@ export async function onRequestGet(context) {
   return json({
     serverTime,
     feed: feedResult.results ?? [],
+    feedClearedAt,
     characterUpdated,
     character
   });

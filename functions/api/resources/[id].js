@@ -128,35 +128,6 @@ async function getResource(db, resourceId) {
   return resource;
 }
 
-async function insertFeed(db, character, resource, current, max, now) {
-  const previous = resource.current_val;
-
-  const change = current - previous;
-
-  await db.prepare(`
-    INSERT INTO session_feed (
-      character_id,
-      character_name,
-      theme_color,
-      event_type,
-      title,
-      result_main,
-      result_sub,
-      created_at
-    )
-    VALUES (?, ?, ?, 'spend', ?, ?, ?, ?)
-  `).bind(
-    character.id,
-    character.character_name,
-    character.theme_color,
-    resource.name,
-    `${current}/${max}`,
-    change < 0 ? `${change}` : `+${change}`,
-    now
-  ).run();
-}
-
-
 async function applyAbsoluteChange(
   db,
   resource,
@@ -167,41 +138,11 @@ async function applyAbsoluteChange(
   const max = getResourceMax(resource, character.level);
   const current = Math.max(0, Math.min(max, target));
 
-  await db.batch([
-    db.prepare(`
-      UPDATE resources
-      SET current_val = ?, updated_at = ?
-      WHERE id = ?
-    `).bind(current, now, resource.id),
-
-    db.prepare(`
-      INSERT INTO session_feed (
-        character_id,
-        character_name,
-        theme_color,
-        event_type,
-        title,
-        result_main,
-        result_sub,
-        created_at
-      )
-      SELECT
-        ?, ?, ?, 'spend', ?,
-        printf('%d/%d', current_val, ?),
-        'Valor establecido',
-        ?
-      FROM resources
-      WHERE id = ?
-    `).bind(
-      character.id,
-      character.character_name,
-      character.theme_color,
-      resource.name,
-      max,
-      now,
-      resource.id
-    )
-  ]);
+  await db.prepare(`
+    UPDATE resources
+    SET current_val = ?, updated_at = ?
+    WHERE id = ?
+  `).bind(current, now, resource.id).run();
 
   return {
     ...resource,
@@ -216,47 +157,15 @@ async function applyAbsoluteChange(
 async function applyDelta(db, resource, character, delta, now) {
   const max = getResourceMax(resource, character.level);
 
-  const results = await db.batch([
-    db.prepare(`
-      UPDATE resources
-      SET
-        current_val = MAX(0, MIN(?, current_val + ?)),
+  const result = await db.prepare(`
+    UPDATE resources
+    SET current_val = MAX(0, MIN(?, current_val + ?)),
         updated_at = ?
-      WHERE id = ?
-      RETURNING current_val
-    `).bind(max, delta, now, resource.id),
+    WHERE id = ?
+    RETURNING current_val
+  `).bind(max, delta, now, resource.id).first();
 
-    db.prepare(`
-      INSERT INTO session_feed (
-        character_id,
-        character_name,
-        theme_color,
-        event_type,
-        title,
-        result_main,
-        result_sub,
-        created_at
-      )
-      SELECT
-        ?, ?, ?, 'spend', ?,
-        printf('%d/%d', current_val, ?),
-        ?,
-        ?
-      FROM resources
-      WHERE id = ?
-    `).bind(
-      character.id,
-      character.character_name,
-      character.theme_color,
-      resource.name,
-      max,
-      `Cambio solicitado: ${delta}`,
-      now,
-      resource.id
-    )
-  ]);
-
-  const current = results[0]?.results?.[0]?.current_val;
+  const current = result?.current_val;
 
   if (!Number.isInteger(current)) {
     throw new HttpError("No se pudo actualizar el recurso.", 500);
@@ -425,30 +334,9 @@ export async function onRequestPatch(context) {
     });
   }
 
-  statements.push(
-    context.env.DB.prepare(`
-      INSERT INTO session_feed (
-        character_id,
-        character_name,
-        theme_color,
-        event_type,
-        title,
-        result_main,
-        result_sub,
-        created_at
-      )
-      VALUES (?, ?, ?, 'rest', ?, ?, '', ?)
-    `).bind(
-      character.id,
-      character.character_name,
-      character.theme_color,
-      body.rest,
-      `${restored.length} recursos recuperados`,
-      now
-    )
-  );
-
-  await context.env.DB.batch(statements);
+  if (statements.length) {
+    await context.env.DB.batch(statements);
+  }
 
   return json({
     success: true,
