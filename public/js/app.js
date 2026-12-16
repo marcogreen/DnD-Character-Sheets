@@ -88,7 +88,7 @@ function renderWelcome() {
   list.innerHTML = state.characters.map((c) => {
     const color = COLOR.test(c.theme_color) ? c.theme_color : '#8b5cf6';
     return `<button class="char-card" style="--c:${color}" data-id="${e(c.id)}">
-      <b>${e(c.character_name)}</b><small>${e(c.short_class)} \u00b7 Nivel ${c.level}</small></button>`;
+      <b>${e(c.character_name)}</b></button>`;
   }).join('');
 }
 
