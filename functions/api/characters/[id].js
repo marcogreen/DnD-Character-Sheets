@@ -466,7 +466,7 @@ export async function onRequestPut(context) {
         const cantrips = found.results.filter(isCantripEntry).length;
         const arcanum = found.results.filter(isMysticArcanumEntry).length;
         if (leveled > limits.spells || cantrips > limits.cantrips || arcanum > limits.arcanum) {
-          throw new HttpError("Has alcanzado el límite de conjuros o trucos seleccionados.", 400);
+          throw new HttpError("Has alcanzado el límite de conjuros, trucos o arcanos seleccionados.", 400);
         }
         let availableSpellLevel = null;
         try {
