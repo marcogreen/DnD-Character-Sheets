@@ -98,6 +98,7 @@ export function renderDmPanel(c, ctx) {
     <label>Clase<input data-cf="class_name" value="${e(c.class_name)}"></label>
     <label>Subt\u00edtulo (clase corta)<input data-cf="short_class" value="${e(c.short_class)}"></label>
     <label>Color de acento<input type="color" data-cf="theme_color" value="${e(c.theme_color)}"></label>
+    <label>Capacidad máxima del inventario (espacios)<input type="number" min="0" max="10000" data-cf="inventory_capacity" value="${c.inventory_capacity ?? 20}"></label>
     <label>PG m\u00e1ximos<input type="number" min="0" data-cf="hp_max" value="${c.hp_max}"></label>
     <label>CA<input type="number" min="0" data-cf="ac" value="${c.ac}"></label>
     <label>Bonificador de iniciativa<input type="number" data-cf="initiative_bonus" value="${c.initiative_bonus}"></label>
@@ -421,9 +422,9 @@ async function saveCharacter(ctx, field, raw, sk) {
     const n = String(raw).trim() === '' ? null : Number(raw);
     if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100)) return ctx.render();
     patch = { [field]: n };
-  } else if (['hp_max', 'ac', 'initiative_bonus'].includes(field)) {
+  } else if (['inventory_capacity', 'hp_max', 'ac', 'initiative_bonus'].includes(field)) {
     const n = Math.trunc(Number(raw));
-    if (!Number.isFinite(n)) return ctx.render();
+    if (!Number.isFinite(n) || (field === 'inventory_capacity' && (n < 0 || n > 10000))) return ctx.render();
     patch = { [field]: n };
     if (field === 'hp_max' && c.hp_current > n) patch.hp_current = n;
   } else patch = { [field]: String(raw) };

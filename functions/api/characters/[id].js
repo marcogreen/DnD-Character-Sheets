@@ -30,7 +30,8 @@ const CHARACTER_FIELDS = [
   "prepared_arcanum_max",
   "prepared_spells_json",
   "genx_state_json",
-  "inhumano_state_json"
+  "inhumano_state_json",
+  "inventory_capacity"
 ];
 
 // Players can change gameplay values, but not maximum HP.
@@ -208,6 +209,13 @@ function validateField(field, value) {
     }
 
     return value.trim();
+  }
+
+  if (field === "inventory_capacity") {
+    if (!Number.isInteger(value) || value < 0 || value > 10000) {
+      throw new HttpError("La capacidad del inventario debe estar entre 0 y 10000 espacios.", 400);
+    }
+    return value;
   }
 
   if (field === "level") {

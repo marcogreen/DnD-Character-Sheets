@@ -12,8 +12,6 @@ import {
 
 // POST /api/entries
 export async function onRequestPost(context) {
-  await requireDM(context.request, context.env);
-
   const body = await readJson(context.request);
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -29,6 +27,8 @@ export async function onRequestPost(context) {
   ) {
     throw new HttpError("ID de personaje no válido.", 400);
   }
+
+  if (entryFields.section !== 'inventory') await requireDM(context.request, context.env);
 
   const character = await context.env.DB
     .prepare("SELECT id FROM characters WHERE id = ?")

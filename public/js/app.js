@@ -53,7 +53,7 @@ function askForm(title, bodyHtml, buttons) {
 
     d.addEventListener('close', () => {
       const form = d.querySelector('form');
-      const f = [...form.querySelectorAll('input')].map((input) => input.value);
+      const f = [...form.querySelectorAll('input, select, textarea')].map((input) => input.value);
       const v = d.returnValue || 'x';
       d.remove();
       resolve({ v, f });
@@ -154,7 +154,7 @@ async function tick() {
       state.feed = [];
     }
     const newRolls = Array.isArray(d.feed)
-      ? d.feed.filter((r) => r.event_type === 'roll' && r.created_at > state.feedClearedAt)
+      ? d.feed.filter((r) => ['roll', 'transfer'].includes(r.event_type) && r.created_at > state.feedClearedAt)
       : [];
     if (newRolls.length) {
       const seen = new Set(state.feed.map((r) => r.id));

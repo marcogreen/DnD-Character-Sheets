@@ -4,6 +4,7 @@ import {
   spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, abilityResourcePairs
 } from '../rules.js';
 import { renderEntryEditor, renderAddButton } from './dmEditor.js';
+import { renderInventorySlot, bindInventory } from './inventory.js';
 
 const $ = (s) => document.querySelector(s);
 const TIMING_CHIPS = [['all', 'Todas'], ...Object.entries(TIMING).map(([k, v]) => [k, v.label])];
@@ -96,6 +97,7 @@ function fillList(slot, ctx) {
 
 export function renderCardSlot(slot, ctx) {
   const section = slot.dataset.section;
+  if (section === 'inventory') return renderInventorySlot(slot, ctx);
   const { tags, f } = entriesFor(ctx, section);
   const timing = WITH_TIMING.has(section)
     ? `<div class="chips">${TIMING_CHIPS.map(([k, l]) => `<button class="chip ${f.timing === k ? 'on' : ''}" data-tchip="${e(k)}">${l}</button>`).join('')}</div>` : '';
@@ -114,6 +116,7 @@ export function mountCardSlots(ctx) {
 
 export function initCardList(ctx) {
   const root = $('#sheet-content');
+  bindInventory(root, ctx);
   root.addEventListener('click', (ev) => {
     const slot = ev.target.closest('.card-slot');
     if (!slot) return;
