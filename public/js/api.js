@@ -156,6 +156,9 @@ export const updateEntry = async (id, payload) =>
 export const deleteEntry = (id) =>
   request('DELETE', `/api/entries/${encodeURIComponent(id)}`);
 
+export const transferInventory = (payload) =>
+  request('POST', '/api/inventory/transfer', payload);
+
 // Sincronización y feed.
 export const sync = (since, characterId) =>
   request(
