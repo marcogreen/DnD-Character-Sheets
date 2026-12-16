@@ -139,3 +139,6 @@ dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg);
 .prepared-spell p { margin: 4px 0 0; }
 
 .spell-unavailable { display: block; color: var(--warn); font-size: 11px; margin-top: 3px; }
+
+.prepared-slots { margin: 6px 0 10px; }
+.prepared-spell-cast { margin-top: 8px; }

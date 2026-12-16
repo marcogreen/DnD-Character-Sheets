@@ -26,7 +26,7 @@ function entriesFor(ctx, section) {
   const ql = f.q.trim().toLowerCase();
   const list = base.filter((en) =>
     (f.timing === 'all' || en.timing === f.timing) &&
-    (f.tag === 'all' || en.tag === f.tag) &&
+    (f.tag === 'all' ? en.tag !== 'Información' : en.tag === f.tag) &&
     (!ql || `${s(en.name)} ${s(en.summary)} ${s(en.details)} ${s(en.tag)}`.toLowerCase().includes(ql)));
   return { list, tags, f };
 }
