@@ -26,8 +26,6 @@ async function getEntry(db, id) {
 
 // PUT /api/entries/:id
 export async function onRequestPut(context) {
-  await requireDM(context.request, context.env);
-
   const id = validateId(context.params.id);
   const body = await readJson(context.request);
 
@@ -36,6 +34,9 @@ export async function onRequestPut(context) {
   }
 
   const existing = await getEntry(context.env.DB, id);
+  if (existing.section !== 'inventory' || (body.section !== undefined && body.section !== 'inventory')) {
+    await requireDM(context.request, context.env);
+  }
 
   const values = await validateEntryFields(
     body,
@@ -68,11 +69,9 @@ export async function onRequestPut(context) {
 
 // DELETE /api/entries/:id
 export async function onRequestDelete(context) {
-  await requireDM(context.request, context.env);
-
   const id = validateId(context.params.id);
-
-  await getEntry(context.env.DB, id);
+  const existing = await getEntry(context.env.DB, id);
+  if (existing.section !== 'inventory') await requireDM(context.request, context.env);
 
   await context.env.DB
     .prepare("DELETE FROM entries WHERE id = ?")
