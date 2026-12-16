@@ -467,7 +467,7 @@ export async function onRequestPut(context) {
         } catch { availableSpellLevel = null; }
         if (availableSpellLevel !== null && found.results.some(entry => {
           if (isCantripEntry(entry)) return false;
-          const match = String(entry.tag || "").match(/^Nivel\\s*(\\d+)$/i);
+          const match = String(entry.tag || "").match(/^Nivel\s*(\d+)$/i);
           return match && Number(match[1]) > availableSpellLevel;
         })) {
           throw new HttpError("No puedes seleccionar conjuros de un nivel que todavía no tienes disponible.", 400);
