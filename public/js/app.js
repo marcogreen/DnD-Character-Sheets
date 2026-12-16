@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, abilityResourcePairs } from './rules.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, abilityResourcePairs, isEntryVisible, spellLevels } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
 import { initCardList } from './ui/cardList.js';
 import { initSharedPane, renderSharedPane } from './ui/sharedPane.js';
@@ -251,6 +251,28 @@ ctx.actions.togglePreparedSpell = async (spellId) => {
     state.character = await api.updateCharacter(c.id, { prepared_spells_json: JSON.stringify(selected) });
     render();
   });
+};
+
+ctx.actions.castPreparedSpell = async (spellId) => {
+  const c = state.character;
+  if (!c || c.id !== 'brujo') return;
+  const selected = Array.isArray(c.prepared_spells)
+    ? c.prepared_spells
+    : parseJson(c.prepared_spells_json, []) || [];
+  if (!selected.includes(spellId)) return;
+  const entry = (c.entries?.spells || []).find(item => item.id === spellId);
+  if (!entry || isCantrip(entry) || isMysticArcanum(entry) ||
+      !isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), state.dm)) return;
+  const slots = c.resources?.find(resource => resource.id === 'brujo:espacios');
+  if (!slots) {
+    toast('No se encontró el recurso de espacios de conjuro.', 'err');
+    return;
+  }
+  if (resourceCurrent(slots, clampLevel(c.level)) < 1) {
+    toast('No tienes espacios de conjuro disponibles.', 'err');
+    return;
+  }
+  await ctx.actions.setResource(slots.id, { delta: -1 });
 };
 
 ctx.actions.setResource = async (id, change) => {
