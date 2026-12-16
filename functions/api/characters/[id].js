@@ -28,7 +28,8 @@ const CHARACTER_FIELDS = [
   "prepared_spells_max",
   "prepared_cantrips_max",
   "prepared_arcanum_max",
-  "prepared_spells_json"
+  "prepared_spells_json",
+  "genx_state_json"
 ];
 
 // Players can change gameplay values, but not maximum HP.
@@ -38,7 +39,8 @@ const PLAYER_FIELDS = [
   "hp_temp",
   "death_successes",
   "death_failures",
-  "prepared_spells_json"
+  "prepared_spells_json",
+  "genx_state_json"
 ];
 
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
@@ -291,6 +293,8 @@ function validateField(field, value) {
     return value;
   }
 
+  if (field === "genx_state_json") return parseJsonField(value, field, "object");
+
   if (field === "prepared_spells_json") {
     const parsedValue = parseJsonField(value, field, "array");
     const parsed = JSON.parse(parsedValue);
@@ -380,6 +384,7 @@ async function getCharacter(db, id) {
       ? JSON.parse(character.spell_levels_json)
       : null,
     prepared_spells: JSON.parse(character.prepared_spells_json || "[]"),
+    genx_state: JSON.parse(character.genx_state_json || "null"),
     resources: resourcesResult.results ?? [],
     entries
   };
