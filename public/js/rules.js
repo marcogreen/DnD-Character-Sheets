@@ -79,6 +79,40 @@ export const formatRichText = (s) =>
 export const resourceCurrent = (resource, level) =>
   Math.max(0, Math.min(resourceMax(resource, level), Number(resource.current_val) || 0));
 
+// Relaciona los recursos consumidos explícitamente y los recursos cuyo nombre
+// corresponde a una habilidad (por ejemplo, "Escultor de Carne (invocación)").
+export function abilityResourcePairs(entry, character) {
+  const resources = character.resources || [];
+  const pairs = [];
+  const seen = new Set();
+  const costs = parseJson(entry.spend_json, []);
+  if (Array.isArray(costs)) {
+    for (const [id, amount] of costs) {
+      const resource = resources.find((r) =>
+        String(r.id) === String(id) || String(r.id) === `${character.id}:${id}`
+      );
+      if (resource && !seen.has(String(resource.id))) {
+        pairs.push([resource, Math.max(1, Math.trunc(Number(amount)) || 1)]);
+        seen.add(String(resource.id));
+      }
+    }
+  }
+
+  const normalize = (value) => String(value || '').normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim()
+    .replace(/\\s*\\([^)]*\\)\\s*$/, '');
+  const entryName = normalize(entry.name);
+  if (entryName) {
+    for (const resource of resources) {
+      if (normalize(resource.name) === entryName && !seen.has(String(resource.id))) {
+        pairs.push([resource, 1]);
+        seen.add(String(resource.id));
+      }
+    }
+  }
+  return pairs;
+}
+
 export const abilityModifier = (score) => Math.floor(((Number(score) || 10) - 10) / 2);
 export const formatMod = (n) => (n >= 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
 
