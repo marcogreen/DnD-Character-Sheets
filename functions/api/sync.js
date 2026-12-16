@@ -79,6 +79,7 @@ async function getCharacter(db, id) {
     spell_levels: character.spell_levels_json
       ? JSON.parse(character.spell_levels_json)
       : null,
+    prepared_spells: JSON.parse(character.prepared_spells_json || "[]"),
     resources: resourcesResult.results ?? [],
     entries
   };
