@@ -46,7 +46,8 @@ export function renderResourcePanel(character, dmEdit = false) {
   const level = clampLevel(character.level);
   const abilityIds = abilityResourceIds(character);
   const list = (character.resources || []).filter((r) =>
-    resourceMinLevel(r) <= level && (!abilityIds.has(String(r.id)) || (character.id === 'guerrero' && r.id === 'guerrero:oleada')) &&\n    !(character.id === 'guerrero' && r.id === 'guerrero:cargas')
+    resourceMinLevel(r) <= level && (!abilityIds.has(String(r.id)) || (character.id === 'guerrero' && r.id === 'guerrero:oleada')) &&
+    !(character.id === 'guerrero' && r.id === 'guerrero:cargas')
   );
   return `<section class="res-panel">
     <div class="rh"><h2>Recursos generales</h2><small>Nivel ${level}</small></div>
