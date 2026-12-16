@@ -74,7 +74,7 @@ function preparedSpellCard(c, ctx) {
   const ids = selectedSpellIds(c);
   if (!(c.entries?.spells || []).length) return '';
   const selected = new Set(ids);
-  const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id) && isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm));
+  const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id));
   const limits = spellPreparationLimits(c);
   const counts = preparedSpellCounts(c, ids);
   const open = ctx.state.open.has('prepared-spells');
@@ -92,6 +92,7 @@ function preparedSpellCard(c, ctx) {
         return `<article class="prepared-spell">
           <div class="prepared-spell-heading"><b>${e(entry.name)}</b><span class="pill">${e(timing)}</span></div>
           ${entry.cost ? `<small>${e(entry.cost)}</small>` : ''}
+          ${!isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm) ? '<small class="spell-unavailable">No disponible a este nivel; puedes quitarlo desde Compendio.</small>' : ''}
           <p>${formatRichText(entry.summary || '')}</p>
         </article>`;
       }).join('')}</div>` : '<p class="empty">No hay conjuros seleccionados. Puedes prepararlos desde el Compendio.</p>'}
