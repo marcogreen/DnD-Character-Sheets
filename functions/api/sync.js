@@ -141,7 +141,7 @@ export async function onRequestGet(context) {
     .prepare(`
       SELECT *
       FROM session_feed
-      WHERE event_type = 'roll' AND created_at > ?
+      WHERE event_type IN ('roll', 'transfer') AND created_at > ?
       ORDER BY created_at ASC, id ASC
       LIMIT 50
     `)
