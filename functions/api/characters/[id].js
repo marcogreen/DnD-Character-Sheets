@@ -293,7 +293,7 @@ function validateField(field, value) {
     return value;
   }
 
-  if (field === "genx_state_json") return parseJsonField(value, field, "object");
+  if (field === "genx_state_json") {\n    if (value === "null") return value;\n    return parseJsonField(value, field, "object");\n  }
 
   if (field === "prepared_spells_json") {
     const parsedValue = parseJsonField(value, field, "array");
