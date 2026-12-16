@@ -117,6 +117,9 @@ export function renderDmPanel(c, ctx) {
     <label>Límite de trucos conocidos (vacío = automático)
       <input type="number" min="0" max="100" data-cf="prepared_cantrips_max" value="${e(c.prepared_cantrips_max ?? '')}" placeholder="Automático por clase y nivel">
     </label>
+    <label>Límite de Arcanum Místico (vacío = automático)
+      <input type="number" min="0" max="100" data-cf="prepared_arcanum_max" value="${e(c.prepared_arcanum_max ?? '')}" placeholder="Automático por clase y nivel">
+    </label>
     <small>Deja los límites vacíos para usar la progresión automática. Escribe 0 para desactivar esa selección.</small>
     <small>IDs de recursos para «Gasta recursos»: ${e(resIds)}</small>
 
@@ -414,7 +417,7 @@ async function saveCharacter(ctx, field, raw, sk) {
     patch = { skills_prof_json: JSON.stringify(cur) };
   } else if (field === 'spell_levels') {
     patch = { spell_levels_json: spellList(raw) };
-  } else if (['prepared_spells_max', 'prepared_cantrips_max'].includes(field)) {
+  } else if (['prepared_spells_max', 'prepared_cantrips_max', 'prepared_arcanum_max'].includes(field)) {
     const n = String(raw).trim() === '' ? null : Number(raw);
     if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100)) return ctx.render();
     patch = { [field]: n };
