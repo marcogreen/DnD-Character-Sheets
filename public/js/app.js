@@ -37,6 +37,7 @@ function toast(msg, kind = '') {
 function ask(title, bodyHtml, buttons) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
+    if (bodyHtml.includes('inventory-form')) d.classList.add('inventory-dialog');
     d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
       <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
     d.addEventListener('close', () => { const v = d.returnValue || 'x'; d.remove(); resolve(v); });
