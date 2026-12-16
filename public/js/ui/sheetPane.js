@@ -138,7 +138,8 @@ export function renderSheetPane(ctx) {
   let html;
   if (state.tab === 'inventario') html = slot(c, 'inventory', level);
   else if (state.tab === 'compendio') html = compendio(c, ctx);
-  else if (c.id === 'guerrero') html = vitals(c) + renderGenXPanel(c, ctx) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level);\n  else html = vitals(c) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level) + preparedSpellCard(c, ctx);
+  else if (c.id === 'guerrero') html = vitals(c) + renderGenXPanel(c, ctx) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level);
+  else html = vitals(c) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level) + preparedSpellCard(c, ctx);
 
   $('#sheet-content').innerHTML = html;
 
