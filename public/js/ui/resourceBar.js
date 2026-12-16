@@ -1,4 +1,4 @@
-import { escapeHtml as e, clampLevel, resourceMax, resourceMinLevel, resourceCurrent, parseJson, isEntryVisible } from '../rules.js';
+import { escapeHtml as e, clampLevel, resourceMax, resourceMinLevel, resourceCurrent, abilityResourcePairs } from '../rules.js';
 
 function row(r, level) {
   const max = resourceMax(r, level);
@@ -23,16 +23,11 @@ function row(r, level) {
 
 // Los recursos gastados directamente desde una habilidad se muestran en esa tarjeta,
 // no duplicados en el panel general. Se respeta el nivel de desbloqueo de la habilidad.
-function abilityResourceIds(character, level, dmEdit) {
+function abilityResourceIds(character) {
   const ids = new Set();
   for (const entry of character.entries?.abilities || []) {
-    if (!isEntryVisible(entry, 'abilities', level, null, dmEdit)) continue;
-    const costs = parseJson(entry.spend_json, []);
-    if (!Array.isArray(costs)) continue;
-    for (const [resourceId] of costs) {
-      const id = String(resourceId);
-      ids.add(id);
-      ids.add(`${character.id}:${id}`);
+    for (const [resource] of abilityResourcePairs(entry, character)) {
+      ids.add(String(resource.id));
     }
   }
   return ids;
@@ -40,7 +35,7 @@ function abilityResourceIds(character, level, dmEdit) {
 
 export function renderResourcePanel(character, dmEdit = false) {
   const level = clampLevel(character.level);
-  const abilityIds = abilityResourceIds(character, level, dmEdit);
+  const abilityIds = abilityResourceIds(character);
   const list = (character.resources || []).filter((r) =>
     resourceMinLevel(r) <= level && !abilityIds.has(String(r.id))
   );

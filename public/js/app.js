@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum } from './rules.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, abilityResourcePairs } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
 import { initCardList } from './ui/cardList.js';
 import { initSharedPane, renderSharedPane } from './ui/sharedPane.js';
@@ -290,16 +290,19 @@ ctx.actions.useEntry = async (entryId, section) => {
   const entry = entries.find((item) => item.id === entryId);
   if (!entry) return;
 
-  const costs = parseJson(entry.spend_json, []);
+  const rawCosts = parseJson(entry.spend_json, []);
+  const costs = section === 'abilities'
+    ? abilityResourcePairs(entry, c)
+    : (Array.isArray(rawCosts) ? rawCosts : []);
   if (!Array.isArray(costs) || !costs.length) return;
 
   const level = clampLevel(c.level);
   const changes = [];
 
-  for (const [resourceId, amount] of costs) {
-    const resource = c.resources.find((item) =>
-      String(item.id) === String(resourceId) ||
-      String(item.id) === `${c.id}:${resourceId}`
+  for (const [resourceOrId, amount] of costs) {
+    const resource = section === 'abilities' ? resourceOrId : c.resources.find((item) =>
+      String(item.id) === String(resourceOrId) ||
+      String(item.id) === `${c.id}:${resourceOrId}`
     );
     const cost = Math.trunc(Number(amount));
 

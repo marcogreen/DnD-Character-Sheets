@@ -1,7 +1,7 @@
 import {
   escapeHtml as e, formatRichText, clampLevel, isEntryVisible, spellLevels,
   parseJson, resourceMax, resourceCurrent, TIMING,
-  spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum
+  spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, abilityResourcePairs
 } from '../rules.js';
 import { renderEntryEditor, renderAddButton } from './dmEditor.js';
 
@@ -37,7 +37,8 @@ function preparedIds(character) {
     : parseJson(character.prepared_spells_json, []) || [];
 }
 
-function spendPairs(en, c) {
+function spendPairs(en, c, section) {
+  if (section === 'abilities') return abilityResourcePairs(en, c);
   const raw = parseJson(en.spend_json, []);
   if (!Array.isArray(raw)) return [];
   return raw.map(([id, n]) => { const r = c.resources.find((x) =>
@@ -61,7 +62,7 @@ function cardHtml(en, section, ctx) {
   const level = clampLevel(c.level);
   const t = TIMING[en.timing] || { label: s(en.timing) };
   const open = ctx.state.open.has(en.id);
-  const spend = spendPairs(en, c);
+  const spend = spendPairs(en, c, section);
   const use = spend.length
     ? `<button class="use" data-use="${e(en.id)}">Usar: ${spend.map(([r, n]) =>
         `\u2212${n} ${e(r.name.split(' (')[0])} (${resourceCurrent(r, level)}/${resourceMax(r, level)})`).join(', ')}</button>`
