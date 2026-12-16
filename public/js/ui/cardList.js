@@ -74,7 +74,7 @@ function cardHtml(en, section, ctx) {
     isCantrip(en) ? counts.cantrips >= limits.maxCantrips : counts.spells >= limits.maxSpells
   );
   const prepareButton = prepared
-    ? `<button class="prepare-spell ${isSelected ? 'selected' : ''}" data-prepare-spell="${e(en.id)}" ${atLimit ? 'disabled' : ''} aria-pressed="${isSelected}">${isSelected ? 'Quitar de preparados' : 'Preparar conjuro'}</button>`
+    ? `<button class="prepare-spell ${isSelected ? 'selected' : ''}" data-prepare-spell="${e(en.id)}" ${atLimit ? 'disabled' : ''} aria-pressed="${isSelected}">${isSelected ? 'Quitar de la lista' : 'Añadir a la lista'}</button>`
     : '';
   return `<article class="card ${open ? 'open' : ''}" data-id="${e(en.id)}" data-timing="${e(en.timing)}">
     <button class="hd" aria-expanded="${open}"><span>${e(s(en.name)) || '(sin nombre)'}</span><span class="pill">${e(t.label)}</span></button>
