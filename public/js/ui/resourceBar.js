@@ -1,4 +1,4 @@
-import { escapeHtml as e, clampLevel, resourceMax, resourceMinLevel, resourceCurrent } from '../rules.js';
+import { escapeHtml as e, clampLevel, resourceMax, resourceMinLevel, resourceCurrent, parseJson, isEntryVisible } from '../rules.js';
 
 function row(r, level) {
   const max = resourceMax(r, level);
@@ -21,12 +21,32 @@ function row(r, level) {
   </div>`;
 }
 
-export function renderResourcePanel(character) {
+// Los recursos gastados directamente desde una habilidad se muestran en esa tarjeta,
+// no duplicados en el panel general. Se respeta el nivel de desbloqueo de la habilidad.
+function abilityResourceIds(character, level, dmEdit) {
+  const ids = new Set();
+  for (const entry of character.entries?.abilities || []) {
+    if (!isEntryVisible(entry, 'abilities', level, null, dmEdit)) continue;
+    const costs = parseJson(entry.spend_json, []);
+    if (!Array.isArray(costs)) continue;
+    for (const [resourceId] of costs) {
+      const id = String(resourceId);
+      ids.add(id);
+      ids.add(`${character.id}:${id}`);
+    }
+  }
+  return ids;
+}
+
+export function renderResourcePanel(character, dmEdit = false) {
   const level = clampLevel(character.level);
-  const list = (character.resources || []).filter((r) => resourceMinLevel(r) <= level);
+  const abilityIds = abilityResourceIds(character, level, dmEdit);
+  const list = (character.resources || []).filter((r) =>
+    resourceMinLevel(r) <= level && !abilityIds.has(String(r.id))
+  );
   return `<section class="res-panel">
-    <div class="rh"><h2>${e(character.class_name)} \u00b7 Nivel ${level}</h2></div>
-    ${list.map((r) => row(r, level)).join('') || '<p class="muted">Sin recursos a este nivel.</p>'}
+    <div class="rh"><h2>Recursos generales</h2><small>Nivel ${level}</small></div>
+    ${list.map((r) => row(r, level)).join('') || '<p class="muted">Sin recursos generales a este nivel.</p>'}
   </section>`;
 }
 
