@@ -99,8 +99,8 @@ export function abilityResourcePairs(entry, character) {
   }
 
   const normalize = (value) => String(value || '').normalize('NFD')
-    .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim()
-    .replace(/\\s*\\([^)]*\\)\\s*$/, '');
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+    .replace(/\s*\([^)]*\)\s*$/, '');
   const entryName = normalize(entry.name);
   if (entryName) {
     for (const resource of resources) {
