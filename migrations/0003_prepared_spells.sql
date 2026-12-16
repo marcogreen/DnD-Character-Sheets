@@ -3,3 +3,4 @@
 ALTER TABLE characters ADD COLUMN prepared_spells_max INTEGER;
 ALTER TABLE characters ADD COLUMN prepared_cantrips_max INTEGER;
 ALTER TABLE characters ADD COLUMN prepared_spells_json TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE characters ADD COLUMN prepared_arcanum_max INTEGER;
