@@ -1,0 +1,1 @@
+ALTER TABLE characters ADD COLUMN genx_state_json TEXT;
