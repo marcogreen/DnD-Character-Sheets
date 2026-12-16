@@ -101,7 +101,7 @@ function spellLimits(character) {
   const warlockCantrips = [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4];
   let spells = 0, cantrips = 0;
   if (classText.includes("paladín") || classText.includes("paladin")) {
-    spells = Math.max(1, Math.floor(level / 2) + modifier("cha"));
+    spells = level >= 2 ? Math.max(1, Math.floor(level / 2) + modifier("cha")) : 0;
   } else if (classText.includes("brujo") || classText.includes("warlock")) {
     spells = warlockSpells[level - 1];
     cantrips = warlockCantrips[level - 1];
@@ -427,7 +427,7 @@ export async function onRequestPut(context) {
   }));
 
   const currentCharacter = await context.env.DB
-    .prepare("SELECT id, hp_current, death_successes, death_failures, class_name, short_class, level, stats_json, prepared_spells_max, prepared_cantrips_max, prepared_spells_json FROM characters WHERE id = ?")
+    .prepare("SELECT id, hp_current, death_successes, death_failures, class_name, short_class, level, stats_json, prepared_spells_max, prepared_cantrips_max, prepared_spells_json, spell_levels_json FROM characters WHERE id = ?")
     .bind(id)
     .first();
 
@@ -457,6 +457,20 @@ export async function onRequestPut(context) {
         const cantrips = found.results.filter(isCantripEntry).length;
         if (leveled > limits.spells || cantrips > limits.cantrips) {
           throw new HttpError("Has alcanzado el límite de conjuros o trucos seleccionados.", 400);
+        }
+        let availableSpellLevel = null;
+        try {
+          const progression = currentCharacter.spell_levels_json
+            ? JSON.parse(currentCharacter.spell_levels_json)
+            : null;
+          if (Array.isArray(progression)) availableSpellLevel = progression[Math.max(1, Math.min(20, Number(currentCharacter.level) || 1)) - 1];
+        } catch { availableSpellLevel = null; }
+        if (availableSpellLevel !== null && found.results.some(entry => {
+          if (isCantripEntry(entry)) return false;
+          const match = String(entry.tag || "").match(/^Nivel\\s*(\\d+)$/i);
+          return match && Number(match[1]) > availableSpellLevel;
+        })) {
+          throw new HttpError("No puedes seleccionar conjuros de un nivel que todavía no tienes disponible.", 400);
         }
       }
     }
