@@ -17,8 +17,9 @@ function entriesFor(ctx, section) {
   const c = ctx.state.character;
   const level = clampLevel(c.level);
   const levels = spellLevels(c);
+  const selectedSpells = section === 'spells' ? new Set(preparedIds(c)) : new Set();
   const base = ((c.entries && c.entries[section]) || [])
-    .filter((en) => isEntryVisible(en, section, level, levels, ctx.state.dm));
+    .filter((en) => isEntryVisible(en, section, level, levels, ctx.state.dm) || selectedSpells.has(en.id));
   const f = filters(ctx, section);
   const tags = [...new Set(base.map((en) => en.tag).filter(Boolean))];
   if (f.tag !== 'all' && !tags.includes(f.tag)) f.tag = 'all';
