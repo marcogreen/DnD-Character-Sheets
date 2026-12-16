@@ -204,13 +204,43 @@ ctx.actions.saveGenXState = async (nextState) => {
   });
 };
 
+ctx.actions.saveInhumanoState = async (nextState, fsDelta = 0) => {
+  const c = state.character;
+  if (!c || c.id !== 'inhumano') return;
+  const resource = c.resources.find((item) => item.id === 'inhumano:fs');
+  const level = clampLevel(c.level);
+  if (!resource) return toast('No se encontró el recurso de Forma Salvaje.', 'err');
+  const current = resourceCurrent(resource, level);
+  const max = resourceMax(resource, level);
+  const target = Math.max(0, Math.min(max, current + Number(fsDelta || 0)));
+  if (target === current && fsDelta !== 0) return;
+  c.inhumano_state = nextState;
+  c.inhumano_state_json = JSON.stringify(nextState);
+  resource.current_val = target;
+  render();
+  await write(async () => {
+    if (target !== current) await api.changeResource(resource.id, { delta: target - current });
+    state.character = await api.updateCharacter(c.id, { inhumano_state_json: c.inhumano_state_json });
+    render();
+  });
+};
+
 ctx.actions.setLevel = async (value) => {
   const c = state.character;
   const n = clampLevel(value);
   if (n === clampLevel(c.level)) return render();
+  const fsResource = c.id === 'inhumano' ? c.resources.find((r) => r.id === 'inhumano:fs') : null;
+  const fsStored = fsResource ? Math.max(0, Number(fsResource.current_val) || 0) : 0;
+  const fsTarget = fsResource ? Math.min(fsStored, resourceMax(fsResource, n)) : fsStored;
   c.level = n;
   render();
-  await write(() => api.updateCharacter(c.id, { level: n }));
+  await write(async () => {
+    state.character = await api.updateCharacter(c.id, { level: n });
+    if (fsResource && fsTarget < fsStored) {
+      await api.changeResource(fsResource.id, { delta: fsTarget - fsStored });
+    }
+    await refresh();
+  });
 };
 
 ctx.actions.setVital = async (field, raw) => {
@@ -316,6 +346,15 @@ ctx.actions.promptRest = async () => {
   await write(async () => {
     if (c.id === 'guerrero') await api.updateCharacter(c.id, { genx_state_json: 'null' });
     await api.rest(c.id, kind);
+    if (c.id === 'inhumano' && kind === 'Descanso corto') {
+      const fs = c.resources.find((resource) => resource.id === 'inhumano:fs');
+      if (fs) {
+        const max = resourceMax(fs, level);
+        const current = resourceCurrent(fs, level);
+        const regain = Math.floor((max - current) / 2);
+        if (regain > 0) await api.changeResource(fs.id, { delta: regain });
+      }
+    }
     await refresh();
   });
   toast('Recursos recuperados.');
