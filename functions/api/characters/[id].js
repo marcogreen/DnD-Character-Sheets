@@ -27,6 +27,7 @@ const CHARACTER_FIELDS = [
   "skills_prof_json",
   "prepared_spells_max",
   "prepared_cantrips_max",
+  "prepared_arcanum_max",
   "prepared_spells_json"
 ];
 
@@ -121,6 +122,9 @@ function spellLimits(character) {
   }
   if (character.prepared_cantrips_max !== null && character.prepared_cantrips_max !== undefined) {
     cantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
+  }
+  if (character.prepared_arcanum_max !== null && character.prepared_arcanum_max !== undefined) {
+    arcanum = Math.max(0, Math.min(100, Number(character.prepared_arcanum_max) || 0));
   }
   return { spells, cantrips, arcanum };
 }
@@ -279,7 +283,7 @@ function validateField(field, value) {
   }
 
 
-  if (field === "prepared_spells_max" || field === "prepared_cantrips_max") {
+  if (["prepared_spells_max", "prepared_cantrips_max", "prepared_arcanum_max"].includes(field)) {
     if (value === null) return null;
     if (!Number.isInteger(value) || value < 0 || value > 100) {
       throw new HttpError(`${field} debe ser un entero entre 0 y 100 o null.`, 400);
@@ -432,7 +436,7 @@ export async function onRequestPut(context) {
   }));
 
   const currentCharacter = await context.env.DB
-    .prepare("SELECT id, hp_current, death_successes, death_failures, class_name, short_class, level, stats_json, prepared_spells_max, prepared_cantrips_max, prepared_spells_json, spell_levels_json FROM characters WHERE id = ?")
+    .prepare("SELECT id, hp_current, death_successes, death_failures, class_name, short_class, level, stats_json, prepared_spells_max, prepared_cantrips_max, prepared_arcanum_max, prepared_spells_json, spell_levels_json FROM characters WHERE id = ?")
     .bind(id)
     .first();
 
