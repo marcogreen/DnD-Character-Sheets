@@ -369,8 +369,17 @@ export async function onRequestPut(context) {
     throw new HttpError("Personaje no encontrado.", 404);
   }
 
+  // Regaining any HP ends the death-save state and clears both tracks.
+  const regainingHP = updates.some(
+    update => update.field === "hp_current" && update.value > 0
+  );
+
   // Death saves are only valid at 0 HP and stop once either track reaches three.
-  if (fields.some(field => field === "death_successes" || field === "death_failures")) {
+  // A healing update is always allowed, including when the character is stable.
+  if (
+    !regainingHP &&
+    fields.some(field => field === "death_successes" || field === "death_failures")
+  ) {
     if (currentCharacter.hp_current !== 0) {
       throw new HttpError("Las salvaciones de muerte solo se realizan con 0 PG.", 400);
     }
@@ -379,6 +388,15 @@ export async function onRequestPut(context) {
       (currentCharacter.death_failures ?? 0) >= 3
     ) {
       throw new HttpError("El personaje ya terminó sus salvaciones de muerte.", 400);
+    }
+  }
+
+  if (regainingHP) {
+    // Override any submitted counters: a character above 0 HP has no death-save marks.
+    for (const field of ["death_successes", "death_failures"]) {
+      const existing = updates.find(update => update.field === field);
+      if (existing) existing.value = 0;
+      else updates.push({ field, value: 0 });
     }
   }
 
