@@ -234,20 +234,31 @@ async function deleteEntry(ctx, id) {
 
 /* ---------- Acciones de personaje ---------- */
 function resourcePayload(r) {
-  const progression = String(r.by_level_json ?? '').trim();
+  const rawProgression = r.by_level_json;
+  let values = null;
+
+  if (Array.isArray(rawProgression)) {
+    values = rawProgression;
+  } else if (rawProgression !== null && rawProgression !== undefined && String(rawProgression).trim()) {
+    const progression = String(rawProgression).trim();
+    try {
+      const parsed = JSON.parse(progression);
+      values = Array.isArray(parsed)
+        ? parsed
+        : progression.split(/[,;\s]+/).map(Number);
+    } catch {
+      values = progression.split(/[,;\s]+/).map(Number);
+    }
+  }
 
   let by_level_json = null;
-
-  if (progression) {
-    const values = progression.split(/[,;\s]+/).map(Number);
-
+  if (values !== null) {
     if (
       values.length !== 20 ||
       !values.every((n) => Number.isInteger(n) && n >= 0 && n <= 100000)
     ) {
       throw new Error('La progresión debe contener exactamente 20 números enteros no negativos.');
     }
-
     by_level_json = values;
   }
 
