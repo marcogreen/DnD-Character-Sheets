@@ -39,7 +39,7 @@ function renderWeapon(f,c,s) {
  const max=rec.max || capacity(f,config);
  const current=rec.current ?? null;
  const selectedConfig=rec.config || 'one';
- const canSummon=!locked;
+ const canSummon=!locked && !s.pendingDissolve;
  const canSwitch=s.activeForm!==f.id && canSummon;
  const buttonLabel=active ? 'Forma equipada' : s.activeForm && !s.pendingDissolve ? 'Cambiar gratis' : 'Invocar (acción)';
  return `<details class="genx-weapon" ${active?'open':''}>
@@ -57,7 +57,7 @@ export function renderGenXPanel(c) {
  const activeHtml=f ? `<div class="genx-active">
   <div class="genx-state"><b>${e(f.name)} · ${e(configLabel(config))}</b><span class="pill">${e(f.type)}</span></div>
   <div class="genx-charges">${current} / ${max} <small class="genx-subtitle">cargas</small></div>
-  <p class="genx-hint">Daño: ${e(damage(f,config))} + modificador · Alcance: ${e(f.range)}.</p>
+  <p class="genx-hint">${config==='dual'?'Ataque normal: 1d8; ataque dual: 2d8':'Daño: '+damage(f,config)} + ${f.kind==='versatile'?'modificador de FUE o DES (a elección)':'modificador de FUE'} · Alcance: ${e(f.range)}.</p>
   <p>${e(f.effect)}</p>
   <div class="genx-actions">
    <button class="primary" data-genx-attack="1" ${current<1?'disabled':''}>Ataque normal (−1)</button>
@@ -76,7 +76,7 @@ export function renderGenXPanel(c) {
  <p><b>Crítico mejorado (nivel 3):</b> crítico con 19–20; aplica el efecto crítico del arquetipo activo.</p>
  <p><b>Crítico superior (nivel 15):</b> crítico con 18–20; aplica simultáneamente los tres efectos críticos de arquetipo y recuperas PG iguales a tu bonificador de competencia (+${pb}). Si el objetivo muere por ese golpe, duplicas la curación.</p>
  <p><b>Invocación:</b> si la forma activa conserva cargas, cambiar a otra forma disponible es gratis. Si se agotó, se disipa al final del turno; invocar otra forma requiere una acción. Solo puedes mantener una forma activa.</p>
- <p><b>Configuración:</b> las cuatro armas versátiles permiten una mano (4 cargas), dos manos (3) o dual (4). Las otras seis tienen configuración fija a dos manos. En dual, las dos copias comparten las cargas; el ataque dual cuesta 2, el normal 1. El modificador de característica se suma una sola vez al daño.</p>
+ <p><b>Configuración:</b> las cuatro armas versátiles permiten una mano (4 cargas), dos manos (3) o dual (4). Las otras seis tienen configuración fija a dos manos. En dual, las dos copias comparten las cargas; el ataque dual cuesta 2, el normal 1. Las armas versátiles usan FUE o DES (a elección); las demás usan FUE. El modificador se suma una sola vez al daño, incluso en dual.</p>
  <p><b>Recuperación:</b> todas las cargas y formas bloqueadas se restablecen al terminar el combate o tras un descanso corto o largo. El seguimiento de impactos, críticos y efectos se realiza manualmente.</p>
  </section></div>`;
 }
