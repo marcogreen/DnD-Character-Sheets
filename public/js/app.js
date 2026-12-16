@@ -255,7 +255,8 @@ ctx.actions.togglePreparedSpell = async (spellId) => {
 
 ctx.actions.castPreparedSpell = async (spellId) => {
   const c = state.character;
-  if (!c || c.id !== 'brujo') return;
+  const slotsId = c?.id === 'brujo' ? 'brujo:espacios' : c?.id === 'paladin' ? 'paladin:espacios' : null;
+  if (!c || !slotsId) return;
   const selected = Array.isArray(c.prepared_spells)
     ? c.prepared_spells
     : parseJson(c.prepared_spells_json, []) || [];
@@ -263,7 +264,7 @@ ctx.actions.castPreparedSpell = async (spellId) => {
   const entry = (c.entries?.spells || []).find(item => item.id === spellId);
   if (!entry || isCantrip(entry) || isMysticArcanum(entry) ||
       !isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), state.dm)) return;
-  const slots = c.resources?.find(resource => resource.id === 'brujo:espacios');
+  const slots = c.resources?.find(resource => resource.id === slotsId);
   if (!slots) {
     toast('No se encontró el recurso de espacios de conjuro.', 'err');
     return;
