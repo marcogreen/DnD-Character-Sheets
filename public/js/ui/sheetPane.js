@@ -74,7 +74,7 @@ function preparedSpellCard(c, ctx) {
   const ids = selectedSpellIds(c);
   if (!(c.entries?.spells || []).length) return '';
   const selected = new Set(ids);
-  const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id));
+  const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id) && isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm));
   const limits = spellPreparationLimits(c);
   const counts = preparedSpellCounts(c, ids);
   const open = ctx.state.open.has('prepared-spells');
