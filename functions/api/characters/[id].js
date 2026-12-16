@@ -24,7 +24,10 @@ const CHARACTER_FIELDS = [
   "spell_levels_json",
   "death_successes",
   "death_failures",
-  "skills_prof_json"
+  "skills_prof_json",
+  "prepared_spells_max",
+  "prepared_cantrips_max",
+  "prepared_spells_json"
 ];
 
 // Players can change gameplay values, but not maximum HP.
@@ -33,7 +36,8 @@ const PLAYER_FIELDS = [
   "hp_current",
   "hp_temp",
   "death_successes",
-  "death_failures"
+  "death_failures",
+  "prepared_spells_json"
 ];
 
 const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
@@ -84,6 +88,45 @@ function parseJsonField(value, field, expectedType) {
   }
 
   return value;
+}
+
+
+function spellLimits(character) {
+  const level = Math.max(1, Math.min(20, Number(character.level) || 1));
+  const classText = `${character.class_name || ""} ${character.short_class || ""}`.toLowerCase();
+  let stats = {};
+  try { stats = JSON.parse(character.stats_json || "{}"); } catch { stats = {}; }
+  const modifier = key => Math.floor(((Number(stats[key]) || 10) - 10) / 2);
+  const warlockSpells = [2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15];
+  const warlockCantrips = [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4];
+  let spells = 0, cantrips = 0;
+  if (classText.includes("paladín") || classText.includes("paladin")) {
+    spells = Math.max(1, Math.floor(level / 2) + modifier("cha"));
+  } else if (classText.includes("brujo") || classText.includes("warlock")) {
+    spells = warlockSpells[level - 1];
+    cantrips = warlockCantrips[level - 1];
+  } else if (classText.includes("druida") || classText.includes("druid")) {
+    spells = Math.max(1, level + modifier("wis"));
+    cantrips = level >= 10 ? 4 : level >= 4 ? 3 : 2;
+  } else if (classText.includes("clérigo") || classText.includes("cleric")) {
+    spells = Math.max(1, level + modifier("wis"));
+    cantrips = level >= 10 ? 4 : 3;
+  } else if (classText.includes("mago") || classText.includes("wizard")) {
+    spells = Math.max(1, level + modifier("int"));
+    cantrips = level >= 10 ? 4 : 3;
+  }
+  if (character.prepared_spells_max !== null && character.prepared_spells_max !== undefined) {
+    spells = Math.max(0, Math.min(100, Number(character.prepared_spells_max) || 0));
+  }
+  if (character.prepared_cantrips_max !== null && character.prepared_cantrips_max !== undefined) {
+    cantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
+  }
+  return { spells, cantrips };
+}
+
+function isCantripEntry(entry) {
+  return /^truco$/i.test(String(entry.tag || "").trim()) ||
+    /^truco(?:\\s|$)/i.test(String(entry.cost || "").trim());
 }
 
 function validateField(field, value) {
@@ -230,6 +273,28 @@ function validateField(field, value) {
     return parsedValue;
   }
 
+
+  if (field === "prepared_spells_max" || field === "prepared_cantrips_max") {
+    if (value === null) return null;
+    if (!Number.isInteger(value) || value < 0 || value > 100) {
+      throw new HttpError(`${field} debe ser un entero entre 0 y 100 o null.`, 400);
+    }
+    return value;
+  }
+
+  if (field === "prepared_spells_json") {
+    const parsedValue = parseJsonField(value, field, "array");
+    const parsed = JSON.parse(parsedValue);
+    if (
+      parsed.length > 100 ||
+      !parsed.every(id => typeof id === "string" && id.length > 0 && id.length <= 150) ||
+      new Set(parsed).size !== parsed.length
+    ) {
+      throw new HttpError("La selección de conjuros no es válida.", 400);
+    }
+    return parsedValue;
+  }
+
   if (field === "spell_levels_json") {
     if (value === null) return null;
 
@@ -361,12 +426,39 @@ export async function onRequestPut(context) {
   }));
 
   const currentCharacter = await context.env.DB
-    .prepare("SELECT id, hp_current, death_successes, death_failures FROM characters WHERE id = ?")
+    .prepare("SELECT id, hp_current, death_successes, death_failures, class_name, short_class, level, stats_json, prepared_spells_max, prepared_cantrips_max, prepared_spells_json FROM characters WHERE id = ?")
     .bind(id)
     .first();
 
   if (!currentCharacter) {
     throw new HttpError("Personaje no encontrado.", 404);
+  }
+
+
+  if (fields.includes("prepared_spells_json")) {
+    const nextIds = JSON.parse(updates.find(update => update.field === "prepared_spells_json").value);
+    const previousIds = JSON.parse(currentCharacter.prepared_spells_json || "[]");
+    if (nextIds.length) {
+      const placeholders = nextIds.map(() => "?").join(",");
+      const found = await context.env.DB.prepare(
+        `SELECT id, tag, cost FROM entries WHERE character_id = ? AND section = 'spells' AND id IN (${placeholders})`
+      ).bind(id, ...nextIds).all();
+      if ((found.results || []).length !== nextIds.length) {
+        throw new HttpError("La selección contiene conjuros que no pertenecen a este personaje.", 400);
+      }
+      const limits = spellLimits({
+        ...currentCharacter,
+        ...Object.fromEntries(updates.map(update => [update.field, update.value]))
+      });
+      const added = nextIds.some(spellId => !previousIds.includes(spellId));
+      if (added) {
+        const leveled = found.results.filter(entry => !isCantripEntry(entry)).length;
+        const cantrips = found.results.filter(isCantripEntry).length;
+        if (leveled > limits.spells || cantrips > limits.cantrips) {
+          throw new HttpError("Has alcanzado el límite de conjuros o trucos seleccionados.", 400);
+        }
+      }
+    }
   }
 
   // Regaining any HP ends the death-save state and clears both tracks.
