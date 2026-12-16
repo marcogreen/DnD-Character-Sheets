@@ -1,6 +1,7 @@
 
 import {
   escapeHtml as e, clampLevel, spellLevels, isEntryVisible, abilityModifier, formatMod,
+  resourceMax, resourceCurrent,
   ABILITIES, SKILLS, proficiencyBonus, savesProf, saveBonus, skillRank,
   skillBonus, initiativeBonus, passivePerception,
   spellPreparationLimits, preparedSpellCounts, parseJson, TIMING, formatRichText
