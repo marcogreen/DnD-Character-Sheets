@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip } from './rules.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
 import { initCardList } from './ui/cardList.js';
 import { initSharedPane, renderSharedPane } from './ui/sharedPane.js';
@@ -238,8 +238,8 @@ ctx.actions.togglePreparedSpell = async (spellId) => {
   } else {
     const limits = spellPreparationLimits(c);
     const counts = preparedSpellCounts(c, selected);
-    if (isCantrip(entry) ? counts.cantrips >= limits.maxCantrips : counts.spells >= limits.maxSpells) {
-      toast(isCantrip(entry) ? 'Has alcanzado el límite de trucos conocidos.' : 'Has alcanzado el límite de conjuros preparados/conocidos.', 'err');
+    if (isCantrip(entry) ? counts.cantrips >= limits.maxCantrips : isMysticArcanum(entry) ? counts.arcanum >= limits.maxArcanum : counts.spells >= limits.maxSpells) {
+      toast(isCantrip(entry) ? 'Has alcanzado el límite de trucos conocidos.' : isMysticArcanum(entry) ? 'Has alcanzado el límite de Arcanum Místico.' : 'Has alcanzado el límite de conjuros preparados/conocidos.', 'err');
       return;
     }
     selected.push(spellId);
