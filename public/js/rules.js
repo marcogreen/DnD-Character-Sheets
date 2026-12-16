@@ -137,6 +137,9 @@ export const isCantrip = (entry) =>
   /^truco$/i.test(String(entry?.tag || '').trim()) ||
   /^truco(?:\s|$)/i.test(String(entry?.cost || '').trim());
 
+export const isMysticArcanum = (entry) =>
+  /arcanum místico/i.test(String(entry?.cost || ''));
+
 export function spellPreparationLimits(character) {
   const level = clampLevel(character?.level);
   const classText = `${character?.class_name || ''} ${character?.short_class || ''}`.toLowerCase();
