@@ -174,8 +174,8 @@ dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg);
 
 
 /* Editor compacto del inventario */
-dialog:has(.inventory-form){width:min(92vw,460px);max-width:460px;padding:18px}
-dialog:has(.inventory-form) h3{margin:0 0 14px;font-size:19px}
+dialog.inventory-dialog{width:min(92vw,460px);max-width:460px;padding:18px}
+dialog.inventory-dialog h3{margin:0 0 14px;font-size:19px}
 .inventory-form{display:grid;gap:12px;min-width:0}
 .inventory-field{display:grid;gap:5px;min-width:0;margin:0;color:var(--mut);font-size:13px;font-weight:600}
 .inventory-field input,.inventory-field select,.inventory-field textarea{box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:0;padding:9px 11px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;font:inherit;font-weight:400}
@@ -189,6 +189,6 @@ dialog:has(.inventory-form) h3{margin:0 0 14px;font-size:19px}
 .inventory-extra{border-top:1px solid var(--line);padding-top:10px}
 .inventory-extra summary{cursor:pointer;color:var(--mut);font-size:13px;font-weight:600}
 .inventory-extra .inventory-field{margin-top:10px}
-dialog:has(.inventory-form) .row{margin-top:16px}
-dialog:has(.inventory-form) .row button{flex:1;min-height:42px}
+dialog.inventory-dialog .row{margin-top:16px}
+dialog.inventory-dialog .row button{flex:1;min-height:42px}
 @media(max-width:380px){.inventory-form-row{grid-template-columns:1fr 1fr}.inventory-form-row .inventory-field:first-child{grid-column:1/-1}}
