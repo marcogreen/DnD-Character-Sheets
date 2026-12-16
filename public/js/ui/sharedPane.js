@@ -105,8 +105,19 @@ function rollsStage(c) {
   else if (rs.kind === 'initiative') {
     body = `${modeChips()}<button type="button" class="btn-roll" data-go="initiative">Tirar iniciativa ${formatMod(initiativeBonus(c))}</button>`;
   } else {
-    body = `<p class="muted">d20 sin modificadores: 10 o m\u00e1s es \u00e9xito; un 1 cuenta como dos fallos y un 20 devuelve 1 PG.</p>
-      <button type="button" class="btn-roll" data-go="death">Tirar salvaci\u00f3n de muerte</button>`;
+    const successes = Number(c.death_successes) || 0;
+    const failures = Number(c.death_failures) || 0;
+    const eligible = Number(c.hp_current) === 0 && successes < 3 && failures < 3;
+    const reason = Number(c.hp_current) !== 0
+      ? 'Las salvaciones de muerte solo se realizan con 0 PG.'
+      : successes >= 3
+        ? 'El personaje ya está estable: no puede hacer más salvaciones de muerte.'
+        : failures >= 3
+          ? 'El personaje ya alcanzó tres fallos: no puede hacer más salvaciones de muerte.'
+          : '';
+    body = `<p class="muted">d20 sin modificadores: 10 o más es éxito; un 1 cuenta como dos fallos y un 20 devuelve 1 PG.</p>
+      ${reason ? `<p class="muted">${reason}</p>` : ''}
+      <button type="button" class="btn-roll" data-go="death" ${eligible ? '' : 'disabled'}>Tirar salvación de muerte</button>`;
   }
   return `${back}<h4>${title}</h4>${body}`;
 }
@@ -151,6 +162,15 @@ async function publish(ctx, title, res, extra = '') {
 
 async function deathSave(ctx) {
   const c = ctx.state.character;
+  if (
+    Number(c.hp_current) !== 0 ||
+    (Number(c.death_successes) || 0) >= 3 ||
+    (Number(c.death_failures) || 0) >= 3
+  ) {
+    ctx.toast('Este personaje no puede realizar más salvaciones de muerte.', 'err');
+    renderRoller(ctx);
+    return;
+  }
   const res = roll('1d20');
   let ok = Number(c.death_successes) || 0;
   let bad = Number(c.death_failures) || 0;
