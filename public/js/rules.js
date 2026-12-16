@@ -135,7 +135,7 @@ const WARLOCK_CANTRIPS_KNOWN = [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4];
 
 export const isCantrip = (entry) =>
   /^truco$/i.test(String(entry?.tag || '').trim()) ||
-  /^truco(?:\\s|$)/i.test(String(entry?.cost || '').trim());
+  /^truco(?:\s|$)/i.test(String(entry?.cost || '').trim());
 
 export function spellPreparationLimits(character) {
   const level = clampLevel(character?.level);
