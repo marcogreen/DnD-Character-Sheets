@@ -50,7 +50,7 @@ function askForm(title, bodyHtml, buttons) {
     const d = document.createElement('dialog');
     if (bodyHtml.includes('inventory-form')) d.classList.add('inventory-dialog');
     d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
-      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
+      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}" ${v === 'x' || v === 'cancel' ? 'formnovalidate' : ''}>${e(l)}</button>`).join('')}</div></form>`;
 
     d.addEventListener('close', () => {
       const form = d.querySelector('form');
