@@ -313,7 +313,11 @@ ctx.actions.promptRest = async () => {
     if (kind === 'Descanso largo' || r.reset_on === kind) r.current_val = resourceMax(r, level);
   });
   render();
-  await write(async () => {\n    if (c.id === 'guerrero') await api.updateCharacter(c.id, { genx_state_json: 'null' });\n    await api.rest(c.id, kind); await refresh();\n  });
+  await write(async () => {
+    if (c.id === 'guerrero') await api.updateCharacter(c.id, { genx_state_json: 'null' });
+    await api.rest(c.id, kind);
+    await refresh();
+  });
   toast('Recursos recuperados.');
 };
 
