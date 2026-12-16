@@ -4,7 +4,7 @@ import {
   resourceMax, resourceCurrent,
   ABILITIES, SKILLS, proficiencyBonus, savesProf, saveBonus, skillRank,
   skillBonus, initiativeBonus, passivePerception,
-  spellPreparationLimits, preparedSpellCounts, parseJson, TIMING, formatRichText
+  spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, parseJson, TIMING, formatRichText
 } from '../rules.js';
 import { renderResourcePanel, bindResourceBar } from './resourceBar.js';
 import { mountCardSlots } from './cardList.js';
