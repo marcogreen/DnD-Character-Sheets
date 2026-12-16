@@ -60,10 +60,10 @@ export function renderGenXPanel(c) {
   <p class="genx-hint">${config==='dual'?'Ataque normal: 1d8; ataque dual: 2d8':'Daño: '+damage(f,config)} + ${f.kind==='versatile'?'modificador de FUE o DES (a elección)':'modificador de FUE'} · Alcance: ${e(f.range)}.</p>
   <p>${e(f.effect)}</p>
   <div class="genx-actions">
-   <button class="primary" data-genx-attack="1" ${current<1?'disabled':''}>Ataque normal (−1)</button>
-   ${config==='dual'?`<button class="primary" data-genx-attack="2" ${current<2?'disabled':''}>Ataque dual (−2)</button>`:''}
+   <button class="primary" data-genx-attack="1" ${current<1?'disabled':''}>Registrar impacto (−1)</button>
+   ${config==='dual'?`<button class="primary" data-genx-attack="2" ${current<2?'disabled':''}>Registrar impacto dual (−2)</button>`:''}
   </div>
-  ${current===0 ? '<p class="genx-hint">La forma se disipa al final de tu turno. No puedes volver a invocarla durante este combate.</p><button data-genx-end-turn>Finalizar turno y disipar</button>' : '<p class="genx-hint">Cada intento de ataque consume cargas, impacte o falle. Cambiar a otra forma disponible es gratuito mientras esta conserve cargas.</p>'}
+  ${current===0 ? '<p class="genx-hint">La forma se disipa al final de tu turno. No puedes volver a invocarla durante este combate.</p><button data-genx-end-turn>Finalizar turno y disipar</button>' : '<p class="genx-hint">Solo consumes cargas cuando el ataque impacta; una tirada de ataque fallida no consume cargas. Cambiar a otra forma disponible es gratuito mientras esta conserve cargas.</p>'}
  </div>` : '<p class="genx-hint">No tienes una Forma Gen-X equipada. Selecciona una del Arsenal para invocarla.</p>';
  return `<div class="genx-wrap">
  <section class="genx-panel"><div class="genx-title"><h2>Formas Gen-X</h2><span class="pill">Nivel 1+</span></div>${activeHtml}</section>
