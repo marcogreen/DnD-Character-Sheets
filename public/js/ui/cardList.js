@@ -10,6 +10,7 @@ const TIMING_CHIPS = [['all', 'Todas'], ...Object.entries(TIMING).map(([k, v]) =
 const WITH_TIMING = new Set(['abilities', 'spells']);
 const NAMES = { abilities: 'habilidad', spells: 'conjuro', animals: 'animal', inventory: 'objeto' };
 const s = (x) => x ?? '';
+const displayTag = (entry, character) => character?.id === 'inhumano' && String(entry.tag || '').startsWith('Glosario ·') ? 'Glosario' : entry.tag;
 
 const filters = (ctx, section) => (ctx.state.filters[section] ||= { q: '', timing: 'all', tag: 'all' });
 
@@ -21,12 +22,12 @@ function entriesFor(ctx, section) {
   const base = ((c.entries && c.entries[section]) || [])
     .filter((en) => isEntryVisible(en, section, level, levels, ctx.state.dm) || selectedSpells.has(en.id));
   const f = filters(ctx, section);
-  const tags = [...new Set(base.map((en) => en.tag).filter(Boolean))];
+  const tags = [...new Set(base.map((en) => displayTag(en, c)).filter(Boolean))];
   if (f.tag !== 'all' && !tags.includes(f.tag)) f.tag = 'all';
   const ql = f.q.trim().toLowerCase();
   const list = base.filter((en) =>
     (f.timing === 'all' || en.timing === f.timing) &&
-    (f.tag === 'all' ? en.tag !== 'Información' : en.tag === f.tag) &&
+    (f.tag === 'all' ? displayTag(en, c) !== 'Información' : displayTag(en, c) === f.tag) &&
     (!ql || `${s(en.name)} ${s(en.summary)} ${s(en.details)} ${s(en.tag)}`.toLowerCase().includes(ql)));
   return { list, tags, f };
 }
@@ -80,7 +81,7 @@ function cardHtml(en, section, ctx) {
     : '';
   return `<article class="card ${open ? 'open' : ''}" data-id="${e(en.id)}" data-timing="${e(en.timing)}">
     <button class="hd" aria-expanded="${open}"><span>${e(s(en.name)) || '(sin nombre)'}</span><span class="pill">${e(t.label)}</span></button>
-    <div class="meta">${en.cost ? `<span>\u26a1 ${e(en.cost)}</span>` : ''}<span>${e(s(en.tag))}</span>${section === 'inventory' ? inventoryMeta(en) : ''}${ctx.state.dm ? `<span>Desde nv. ${en.min_level}</span>` : ''}</div>
+    <div class="meta">${en.cost ? `<span>\u26a1 ${e(en.cost)}</span>` : ''}<span>${e(s(displayTag(en, c)))}</span>${section === 'inventory' ? inventoryMeta(en) : ''}${ctx.state.dm ? `<span>Desde nv. ${en.min_level}</span>` : ''}</div>
     <p>${e(s(en.summary))}</p>${prepareButton}${use}
     <div class="bd"><div><p class="full">${formatRichText(s(en.details))}</p>${ctx.state.dm ? renderEntryEditor(en, section, c) : ''}</div></div>
   </article>`;
