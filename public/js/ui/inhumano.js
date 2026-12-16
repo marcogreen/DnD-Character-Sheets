@@ -15,7 +15,7 @@ alosaurio:{head:'Mordisco',arms:'Garras',legs:'Pisotón',skin:'+2 CA'},ankilosau
 };
 const EXTRA=[{id:'frog',name:'Rana',min:1,zones:{head:'Visión en la oscuridad',legs:'Salto',skin:'+1d4 a curación recibida'}},{id:'poison-frog',name:'Rana venenosa',min:5,zones:{head:'Visión en la oscuridad',legs:'Salto',skin:'+1d4 a curación recibida'}}];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-const group=a=>Number(String(a.tag||'').match(/Grupo\s*(\d+)/i)?.[1])||1, min=a=>Number(a.min_level)||Number(String(a.tag||'').match(/Nivel\s*(\d+)/i)?.[1])||1;
+const group=a=>a.tag==='Ancestral'?0:(Number(String(a.tag||'').match(/Grupo\s*(\d+)/i)?.[1])||1), min=a=>Number(a.min_level)||Number(String(a.tag||'').match(/Nivel\s*(\d+)/i)?.[1])||1;
 const cost=a=>Number(String(a.cost||'').match(/\d+/)?.[0])||(a.tag==='Ancestral'?20:[1,2,3,4,6,8][group(a)-1]||1);
 const parse=v=>{try{return typeof v==='string'?JSON.parse(v):v}catch{return null}}, defaults=()=>({parts:[],fullFormId:null,lunarBoost:false,lunarCost:0});
 const state=c=>{const s=c.inhumano_state||parse(c.inhumano_state_json);return s&&typeof s==='object'?{...defaults(),...s,parts:Array.isArray(s.parts)?s.parts:[]}:defaults()};
@@ -27,13 +27,14 @@ const options=c=>[...partial(c).filter(a=>min(a)<=clampLevel(c.level)&&zones(a).
 const find=(c,p)=>partial(c).find(a=>a.id===p.animalId)||EXTRA.find(a=>a.id===p.animalId);
 const allowed=(s,a,l)=>s.parts.length<(s.fullFormId?1:l>=9?3:2)&&(l>=3||!s.parts.length||s.parts.every(p=>p.animalId===a.id));
 const partialSummary=(a,l)=>{let t=String(a.summary||'');if(l<9)return t;return t.replace(/(Δ(?:FUE|DES|CON)\s*)([+-]?\d+)/g,(_,p,n)=>p+Math.floor(Number(n)/2)).replace(/(CA\+\s*)(\d+)/g,(_,p,n)=>p+Math.floor(Number(n)/2)).replace(/(PG Temp\.\s*)(\d+)/g,(_,p,n)=>p+Math.floor(Number(n)/2)).replace(/(Velocidad extra \+?)(\d+)/g,(_,p,n)=>p+Math.floor(Number(n)/2));};
+const partialBenefit=(text,l)=>l<9?text:String(text||'').replace(/\+(\d+)(?= pies| CA)/g,(_,n)=>'+'+Math.floor(Number(n)/2));
 export function renderInhumanoPanel(c,ctx){
  const s=state(c),l=clampLevel(c.level),r=fs(c),max=r?resourceMax(r,l):[3,4,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,24,25,26][l-1];
  c._z=ctx.state.inhZone||'head';c._a=ctx.state.inhAnimal||'';c._f=ctx.state.inhFull||'';
  const all=options(c),z=Z.filter(([k])=>all.some(a=>zones(a).includes(k))),zone=z.some(([k])=>k===c._z)?c._z:z[0]?.[0]||'head';
  const animals=all.filter(a=>zones(a).includes(zone)),aid=animals.some(a=>a.id===c._a)?c._a:animals[0]?.id||'';
  const fl=full(c).filter(a=>min(a)<=l),active=fl.find(a=>a.id===s.fullFormId),fid=fl.find(a=>a.id===c._f)?.id||fl[0]?.id||'',lunar=active?LC[group(active)-1]||12:0;
- const activeParts=s.parts.map((p,i)=>{const a=find(c,p),m=a?map(a):{};return a?'<article class="inh-part"><small>'+e(L[p.zone])+'</small><b>'+e(a.name)+'</b><p>'+e(m[p.zone]||'Sin beneficio definido')+'</p>'+(m.general?.length?'<p class="inh-note">'+e(m.general.join(' · '))+'</p>':'')+'<p class="inh-note">'+e(partialSummary(a,l))+'</p><button data-inh-remove="'+i+'">Retirar zona</button></article>':''}).join('');
+ const activeParts=s.parts.map((p,i)=>{const a=find(c,p),m=a?map(a):{};return a?'<article class="inh-part"><small>'+e(L[p.zone])+'</small><b>'+e(a.name)+'</b><p>'+e(partialBenefit(m[p.zone]||'Sin beneficio definido',l))+'</p>'+(m.general?.length?'<p class="inh-note">'+e(m.general.join(' · '))+'</p>':'')+'<p class="inh-note">'+e(partialSummary(a,l))+'</p><button data-inh-remove="'+i+'">Retirar zona</button></article>':''}).join('');
  const zoneOptions=z.map(([k,n])=>'<option value="'+k+'" '+(k===zone?'selected':'')+'>'+n+'</option>').join('');
  const animalOptions=animals.map(a=>'<option value="'+e(a.id)+'" '+(a.id===aid?'selected':'')+'>'+e(a.name)+'</option>').join('');
  const fullOptions=fl.map(a=>'<option value="'+e(a.id)+'" '+(a.id===fid?'selected':'')+'>'+e(a.name)+(a.tag==='Ancestral'?' · Ancestral':'')+'</option>').join('');
