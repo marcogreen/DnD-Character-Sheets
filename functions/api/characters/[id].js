@@ -360,13 +360,26 @@ export async function onRequestPut(context) {
     value: validateField(field, body[field])
   }));
 
-  const exists = await context.env.DB
-    .prepare("SELECT id FROM characters WHERE id = ?")
+  const currentCharacter = await context.env.DB
+    .prepare("SELECT id, hp_current, death_successes, death_failures FROM characters WHERE id = ?")
     .bind(id)
     .first();
 
-  if (!exists) {
+  if (!currentCharacter) {
     throw new HttpError("Personaje no encontrado.", 404);
+  }
+
+  // Death saves are only valid at 0 HP and stop once either track reaches three.
+  if (fields.some(field => field === "death_successes" || field === "death_failures")) {
+    if (currentCharacter.hp_current !== 0) {
+      throw new HttpError("Las salvaciones de muerte solo se realizan con 0 PG.", 400);
+    }
+    if (
+      (currentCharacter.death_successes ?? 0) >= 3 ||
+      (currentCharacter.death_failures ?? 0) >= 3
+    ) {
+      throw new HttpError("El personaje ya terminó sus salvaciones de muerte.", 400);
+    }
   }
 
   const now = Date.now();
