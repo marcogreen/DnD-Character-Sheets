@@ -7,6 +7,7 @@ import {
   spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum, parseJson, TIMING, formatRichText
 } from '../rules.js';
 import { renderResourcePanel, bindResourceBar } from './resourceBar.js';
+import { renderGenXPanel, bindGenXPanel } from './genx.js';
 import { mountCardSlots } from './cardList.js';
 import { renderDmPanel } from './dmEditor.js';
 
@@ -137,6 +138,7 @@ export function renderSheetPane(ctx) {
   let html;
   if (state.tab === 'inventario') html = slot(c, 'inventory', level);
   else if (state.tab === 'compendio') html = compendio(c, ctx);
+  else if (c.id === 'guerrero') html = vitals(c) + renderGenXPanel(c, ctx) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level);
   else html = vitals(c) + renderResourcePanel(c, state.dm) + slot(c, 'abilities', level) + preparedSpellCard(c, ctx);
 
   $('#sheet-content').innerHTML = html;
@@ -191,4 +193,5 @@ export function initSheetPane(ctx) {
   });
 
   bindResourceBar(content, ctx);
+  bindGenXPanel(content, ctx);
 }

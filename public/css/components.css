@@ -142,3 +142,25 @@ dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg);
 
 .prepared-slots { margin: 6px 0 10px; }
 .prepared-spell-cast { margin-top: 8px; }
+
+/* Oscar — Formas Gen-X */
+.genx-wrap { display:grid; gap:12px; margin:12px 0; }
+.genx-panel,.genx-rules,.genx-arsenal { background:var(--p); border:1px solid var(--line); border-radius:12px; padding:12px; }
+.genx-panel { border-left:4px solid var(--ac); }
+.genx-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.genx-title h2,.genx-rules h3,.genx-arsenal h3 { margin:0; font-size:16px; }
+.genx-active { display:grid; gap:8px; margin-top:10px; }
+.genx-charges { font-size:28px; font-weight:800; }
+.genx-actions,.genx-configs { display:flex; flex-wrap:wrap; gap:6px; }
+.genx-actions button { flex:1 1 130px; }
+.genx-actions .primary { background:var(--ac); color:#fff; border-color:var(--ac); }
+.genx-actions button:disabled { opacity:.4; }
+.genx-weapon { border-top:1px solid var(--line); padding:9px 0; }
+.genx-weapon summary { cursor:pointer; font-weight:700; }
+.genx-weapon p,.genx-rules p,.genx-rules li { font-size:13px; }
+.genx-weapon .muted { color:var(--mut); }
+.genx-configs label { display:flex; align-items:center; gap:6px; color:var(--mut); font-size:13px; }
+.genx-hint { color:var(--mut); font-size:12px; margin:0; }
+.genx-rules ul { margin:6px 0; padding-left:20px; }
+.genx-subtitle { color:var(--mut); font-size:12px; }
+.genx-state { display:flex; justify-content:space-between; gap:8px; align-items:center; }

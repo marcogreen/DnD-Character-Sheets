@@ -192,6 +192,18 @@ ctx.askForm = askForm;
 ctx.toast = toast;
 ctx.closeCharacter = closeCharacter;
 
+ctx.actions.saveGenXState = async (nextState) => {
+  const c = state.character;
+  if (!c || c.id !== 'guerrero') return;
+  c.genx_state = nextState;
+  c.genx_state_json = JSON.stringify(nextState);
+  render();
+  await write(async () => {
+    state.character = await api.updateCharacter(c.id, { genx_state_json: c.genx_state_json });
+    render();
+  });
+};
+
 ctx.actions.setLevel = async (value) => {
   const c = state.character;
   const n = clampLevel(value);
@@ -301,7 +313,11 @@ ctx.actions.promptRest = async () => {
     if (kind === 'Descanso largo' || r.reset_on === kind) r.current_val = resourceMax(r, level);
   });
   render();
-  await write(async () => { await api.rest(c.id, kind); await refresh(); });
+  await write(async () => {
+    if (c.id === 'guerrero') await api.updateCharacter(c.id, { genx_state_json: 'null' });
+    await api.rest(c.id, kind);
+    await refresh();
+  });
   toast('Recursos recuperados.');
 };
 
