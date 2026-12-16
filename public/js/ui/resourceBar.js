@@ -24,13 +24,22 @@ function row(r, level) {
 // Los recursos gastados directamente desde una habilidad se muestran en esa tarjeta,
 // no duplicados en el panel general. Se respeta el nivel de desbloqueo de la habilidad.
 function abilityResourceIds(character) {
-  const ids = new Set();
+  const usageCounts = new Map();
   for (const entry of character.entries?.abilities || []) {
+    const seenForEntry = new Set();
     for (const [resource] of abilityResourcePairs(entry, character)) {
-      ids.add(String(resource.id));
+      const id = String(resource.id);
+      if (seenForEntry.has(id)) continue;
+      seenForEntry.add(id);
+      usageCounts.set(id, (usageCounts.get(id) || 0) + 1);
     }
   }
-  return ids;
+
+  // A resource shared by multiple abilities (e.g. Xi Han's Ki pool) is
+  // a general pool. Hide only dedicated resources tied to one ability.
+  return new Set([...usageCounts]
+    .filter(([, count]) => count === 1)
+    .map(([id]) => id));
 }
 
 export function renderResourcePanel(character, dmEdit = false) {
