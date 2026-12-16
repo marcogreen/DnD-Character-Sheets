@@ -126,7 +126,7 @@ function spellLimits(character) {
 
 function isCantripEntry(entry) {
   return /^truco$/i.test(String(entry.tag || "").trim()) ||
-    /^truco(?:\\s|$)/i.test(String(entry.cost || "").trim());
+    /^truco(?:\s|$)/i.test(String(entry.cost || "").trim());
 }
 
 function validateField(field, value) {
