@@ -62,48 +62,108 @@ export function renderInventorySlot(slot, ctx) {
 function itemFormHtml(item) {
   const m = item ? metaOf(item) : {};
   const val = (v) => e(v ?? '');
+  const category = m.category || 'other';
   return `
-    <label>Nombre<input value="${val(item?.name || '')}" placeholder="Nombre del objeto"></label>
-    <label>Tipo<select>
-      ${categories.map(([id, label]) => `<option value="${id}" ${(m.category || 'other') === id ? 'selected' : ''}>${label}</option>`).join('')}
-    </select></label>
-    <label>Cantidad<input type="number" min="1" max="9999" value="${val(m.qty ?? 1)}"></label>
-    <label>Espacios por unidad<input type="number" min="0" max="9999" value="${val(m.spaces ?? 1)}"></label>
-    <label>Descripción breve<input value="${val(item?.summary || '')}" placeholder="Descripción opcional"></label>
-    <label>Detalles<textarea>${val(item?.details || '')}</textarea></label>
-    <label>Uso del arma<select>
-      <option value="one" ${(m.handMode || 'one') === 'one' ? 'selected' : ''}>Una mano</option>
-      <option value="two" ${m.handMode === 'two' ? 'selected' : ''}>Dos manos</option>
-    </select></label>
-    <label>Estado de equipamiento<select>
-      <option value="no" ${!m.equipped ? 'selected' : ''}>No equipado</option>
-      <option value="yes" ${m.equipped ? 'selected' : ''}>Equipado</option>
-    </select></label>
-    <label>Cargas actuales (opcional)<input type="number" min="0" max="9999" value="${val(m.charges ?? '')}"></label>
-    <label>Cargas máximas (opcional)<input type="number" min="1" max="9999" value="${val(m.maxCharges ?? '')}"></label>
-    <label>¿Necesita recarga?<select>
-      <option value="no" ${!m.needsRecharge ? 'selected' : ''}>No</option>
-      <option value="yes" ${m.needsRecharge ? 'selected' : ''}>Sí</option>
-    </select></label>`;
+    <div class="inventory-form">
+      <label class="inventory-field inventory-field-wide">Nombre
+        <input value="${val(item?.name || '')}" placeholder="Ej. Poción de curación" required>
+      </label>
+      <div class="inventory-form-row">
+        <label class="inventory-field">Tipo
+          <select data-inv-category>
+            ${categories.map(([id, label]) => `<option value="${id}" ${category === id ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
+        </label>
+        <label class="inventory-field">Cantidad
+          <input type="number" min="1" max="9999" value="${val(m.qty ?? 1)}">
+        </label>
+        <label class="inventory-field">Espacios
+          <input type="number" min="0" max="9999" value="${val(m.spaces ?? 1)}">
+        </label>
+      </div>
+      <label class="inventory-field inventory-field-wide">Descripción
+        <input value="${val(item?.summary || '')}" placeholder="Una breve descripción (opcional)">
+      </label>
+      <section class="inventory-options" data-inv-group="weapon" ${category === 'weapon' ? '' : 'hidden'}>
+        <b>Arma</b>
+        <label class="inventory-field">Uso
+          <select><option value="one" ${(m.handMode || 'one') === 'one' ? 'selected' : ''}>Una mano</option>
+          <option value="two" ${m.handMode === 'two' ? 'selected' : ''}>Dos manos</option></select>
+        </label>
+      </section>
+      <section class="inventory-options" data-inv-group="equipment" ${category === 'armor' || category === 'clothing' ? '' : 'hidden'}>
+        <b>Equipamiento</b>
+        <label class="inventory-field">Estado
+          <select><option value="no" ${!m.equipped ? 'selected' : ''}>No equipado</option>
+          <option value="yes" ${m.equipped ? 'selected' : ''}>Equipado</option></select>
+        </label>
+      </section>
+      <section class="inventory-options" data-inv-group="consumable" ${category === 'consumable' ? '' : 'hidden'}>
+        <b>Cargas (opcional)</b>
+        <div class="inventory-form-row">
+          <label class="inventory-field">Actuales
+            <input type="number" min="0" max="9999" value="${val(m.charges ?? '')}" placeholder="—">
+          </label>
+          <label class="inventory-field">Máximas
+            <input type="number" min="1" max="9999" value="${val(m.maxCharges ?? '')}" placeholder="—">
+          </label>
+        </div>
+        <small>Déjalas vacías si el objeto no usa cargas.</small>
+      </section>
+      <section class="inventory-options" data-inv-group="tool" ${category === 'tool' ? '' : 'hidden'}>
+        <b>Herramienta</b>
+        <label class="inventory-field">Estado
+          <select><option value="no" ${!m.needsRecharge ? 'selected' : ''}>Lista para usar</option>
+          <option value="yes" ${m.needsRecharge ? 'selected' : ''}>Necesita recarga</option></select>
+        </label>
+      </section>
+      <details class="inventory-extra">
+        <summary>Detalles adicionales</summary>
+        <label class="inventory-field">Notas
+          <textarea placeholder="Información adicional (opcional)">${val(item?.details || '')}</textarea>
+        </label>
+      </details>
+    </div>`;
 }
 
 async function editItem(ctx, item = null) {
+  const modalRoot = document.querySelector('#modal-root');
+  const updateGroups = (category) => {
+    modalRoot.querySelectorAll('[data-inv-group]').forEach((group) => {
+      const key = group.dataset.invGroup;
+      group.hidden = !(
+        (key === 'weapon' && category === 'weapon') ||
+        (key === 'equipment' && ['armor', 'clothing'].includes(category)) ||
+        key === category
+      );
+    });
+  };
+  const onCategoryChange = (event) => {
+    if (event.target.matches('[data-inv-category]')) updateGroups(event.target.value);
+  };
+  modalRoot.addEventListener('change', onCategoryChange);
   const { v, f } = await ctx.askForm(item ? 'Editar objeto' : 'Añadir objeto', itemFormHtml(item),
     [['save', 'Guardar'], ['x', 'Cancelar']]);
+  modalRoot.removeEventListener('change', onCategoryChange);
   if (v !== 'save') return;
-  const [name, category, qtyRaw, spacesRaw, summary, details, handMode, equipped, chargesRaw, maxChargesRaw, needsRecharge] = f;
+  const [name, category, qtyRaw, spacesRaw, summary, handMode, equipped, chargesRaw, maxChargesRaw, needsRecharge, details] = f;
   const qty = Math.trunc(Number(qtyRaw)), spaces = Math.trunc(Number(spacesRaw));
   if (!name?.trim() || !Number.isInteger(qty) || qty < 1 || qty > 9999 || !Number.isInteger(spaces) || spaces < 0 || spaces > 9999) {
     ctx.toast('Revisa el nombre, la cantidad y los espacios.', 'err'); return;
   }
-  const meta = { ...(item ? metaOf(item) : {}), qty, spaces, category, handMode, equipped: equipped === 'yes', needsRecharge: needsRecharge === 'yes' };
-  if (chargesRaw !== '') {
+  const meta = { ...(item ? metaOf(item) : {}), qty, spaces, category };
+  if (category === 'weapon') meta.handMode = handMode;
+  if (category === 'armor' || category === 'clothing') meta.equipped = equipped === 'yes';
+  if (category === 'tool') meta.needsRecharge = needsRecharge === 'yes';
+  if (category === 'consumable' && (chargesRaw !== '' || maxChargesRaw !== '')) {
     const charges = Math.trunc(Number(chargesRaw)), maxCharges = Math.trunc(Number(maxChargesRaw));
     if (!Number.isInteger(charges) || !Number.isInteger(maxCharges) || charges < 0 || maxCharges < 1 || charges > maxCharges) {
       ctx.toast('Las cargas deben ser válidas y no superar el máximo.', 'err'); return;
     }
     meta.charges = charges; meta.maxCharges = maxCharges;
-  } else { delete meta.charges; delete meta.maxCharges; }
+  } else if (category === 'consumable') {
+    delete meta.charges; delete meta.maxCharges;
+  }
   const payload = { name: name.trim(), summary: summary || '', details: details || '', meta_json: JSON.stringify(meta) };
   if (item) {
     await ctx.write(async () => { await api.updateEntry(item.id, payload); await ctx.refresh(); });
