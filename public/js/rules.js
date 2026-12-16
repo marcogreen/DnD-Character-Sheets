@@ -176,6 +176,9 @@ export function spellPreparationLimits(character) {
   if (character?.prepared_cantrips_max !== null && character?.prepared_cantrips_max !== undefined && character.prepared_cantrips_max !== '') {
     maxCantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
   }
+  if (character?.prepared_arcanum_max !== null && character?.prepared_arcanum_max !== undefined && character.prepared_arcanum_max !== '') {
+    maxArcanum = Math.max(0, Math.min(100, Number(character.prepared_arcanum_max) || 0));
+  }
   return { maxSpells, maxCantrips, maxArcanum, rule };
 }
 
