@@ -123,3 +123,17 @@ dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg);
 .roll-last b { font-size: 32px; line-height: 1.1; }
 .roll-last small, .feed-main small { color: var(--mut); }
 .feed-main { font-weight: 700; }
+
+
+/* Conjuros preparados */
+.prepare-spell { width: 100%; min-height: 36px; margin-top: 6px; border-color: var(--ac); color: var(--ac); font-size: 13px; font-weight: 700; }
+.prepare-spell.selected { background: var(--ac); color: #fff; }
+.prepare-spell:disabled { opacity: .45; cursor: not-allowed; }
+.spell-capacity { color: var(--mut); font-size: 12px; margin: 6px 0 10px; }
+.prepared-spells-card { margin-top: 12px; }
+.prepared-spells-card .hd { min-height: 34px; }
+.prepared-spell-list { display: grid; gap: 8px; }
+.prepared-spell { padding: 8px 0; border-top: 1px solid var(--line); }
+.prepared-spell-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.prepared-spell > small { color: var(--mut); }
+.prepared-spell p { margin: 4px 0 0; }
