@@ -229,9 +229,18 @@ ctx.actions.setLevel = async (value) => {
   const c = state.character;
   const n = clampLevel(value);
   if (n === clampLevel(c.level)) return render();
+  const fsResource = c.id === 'inhumano' ? c.resources.find((r) => r.id === 'inhumano:fs') : null;
+  const fsStored = fsResource ? Math.max(0, Number(fsResource.current_val) || 0) : 0;
+  const fsTarget = fsResource ? Math.min(fsStored, resourceMax(fsResource, n)) : fsStored;
   c.level = n;
   render();
-  await write(() => api.updateCharacter(c.id, { level: n }));
+  await write(async () => {
+    state.character = await api.updateCharacter(c.id, { level: n });
+    if (fsResource && fsTarget < fsStored) {
+      await api.changeResource(fsResource.id, { delta: fsTarget - fsStored });
+    }
+    await refresh();
+  });
 };
 
 ctx.actions.setVital = async (field, raw) => {
