@@ -78,8 +78,8 @@ function preparedSpellCard(c, ctx) {
   const limits = spellPreparationLimits(c);
   const counts = preparedSpellCounts(c, ids);
   const open = ctx.state.open.has('prepared-spells');
-  const countLabel = limits.maxSpells || limits.maxCantrips
-    ? `${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos`
+  const countLabel = limits.maxSpells || limits.maxCantrips || limits.maxArcanum
+    ? `${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos`
     : 'Sin límite automático configurado';
   return `<section class="card prepared-spells-card ${open ? 'open' : ''}" data-timing="Action">
     <button class="hd" type="button" data-prepared-toggle aria-expanded="${open}">
@@ -107,7 +107,7 @@ function compendio(c, ctx) {
     `<button class="chip ${ctx.state.compendio === k ? 'on' : ''}" data-compendio="${k}">${label}</button>`).join('');
   const spellStatus = ctx.state.compendio === 'spells' ? (() => {
     const limits = spellPreparationLimits(c), counts = preparedSpellCounts(c);
-    return `<p class="spell-capacity">Seleccionados: ${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos</p>`;
+    return `<p class="spell-capacity">Seleccionados: ${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos</p>`;
   })() : '';
   return `<div class="chips">${chips}</div>${spellStatus}${slot(c, ctx.state.compendio, clampLevel(c.level))}`;
 }
