@@ -290,9 +290,10 @@ ctx.actions.useEntry = async (entryId, section) => {
   const entry = entries.find((item) => item.id === entryId);
   if (!entry) return;
 
+  const rawCosts = parseJson(entry.spend_json, []);
   const costs = section === 'abilities'
     ? abilityResourcePairs(entry, c)
-    : (parseJson(entry.spend_json, []) || []).map(([id, amount]) => ({ id, amount }));
+    : (Array.isArray(rawCosts) ? rawCosts : []);
   if (!Array.isArray(costs) || !costs.length) return;
 
   const level = clampLevel(c.level);
