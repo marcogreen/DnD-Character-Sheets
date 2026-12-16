@@ -79,16 +79,16 @@ export async function onRequestPost({ request, env }) {
       quantity === available ? "Entrega de objeto" : "Entrega parcial",
       now, newEntryId, toCharacterId, now
     ),
-    db.prepare(`
-      DELETE FROM session_feed
-      WHERE id <= (SELECT id FROM session_feed ORDER BY id DESC LIMIT 1 OFFSET 200)
-    `)
   ];
 
   const results = await db.batch(statements);
   if ((results[0]?.meta?.changes ?? 0) !== 1 || (results[1]?.meta?.changes ?? 0) !== 1) {
     throw new HttpError("El inventario cambió durante la entrega. Actualiza e inténtalo de nuevo.", 409);
   }
+  await db.prepare(`
+    DELETE FROM session_feed
+    WHERE id <= (SELECT id FROM session_feed ORDER BY id DESC LIMIT 1 OFFSET 200)
+  `).run();
 
   return json({
     success: true,
