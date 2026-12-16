@@ -145,7 +145,7 @@ export function spellPreparationLimits(character) {
   let maxSpells = 0, maxCantrips = 0, rule = 'Sin progresión automática configurada';
 
   if (classText.includes('paladín') || classText.includes('paladin')) {
-    maxSpells = Math.max(1, Math.floor(level / 2) + abilityMod('cha'));
+    maxSpells = level >= 2 ? Math.max(1, Math.floor(level / 2) + abilityMod('cha')) : 0;
     rule = 'Paladín: mitad del nivel + modificador de Carisma (mínimo 1)';
   } else if (classText.includes('brujo') || classText.includes('warlock')) {
     maxSpells = WARLOCK_SPELLS_KNOWN[level - 1];
