@@ -38,7 +38,7 @@ function ask(title, bodyHtml, buttons) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.innerHTML = `<form method="dialog"><h3>${e(title)}</h3>${bodyHtml}
-      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}">${e(l)}</button>`).join('')}</div></form>`;
+      <div class="row">${buttons.map(([v, l]) => `<button value="${e(v)}" ${v === 'x' || v === 'cancel' ? 'formnovalidate' : ''}>${e(l)}</button>`).join('')}</div></form>`;
     d.addEventListener('close', () => { const v = d.returnValue || 'x'; d.remove(); resolve(v); });
     $('#modal-root').append(d);
     d.showModal();
