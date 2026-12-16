@@ -36,6 +36,8 @@ export function renderSharedPane(ctx) {
   </div>`;
 
   renderRoller(ctx);
+  const clearButton = $('#btn-clear-feed');
+  if (clearButton) clearButton.hidden = !state.dm;
 
   $('#feed').innerHTML = state.feed.length
     ? state.feed.map((r) => {
