@@ -1,7 +1,7 @@
 import {
   escapeHtml as e, formatRichText, clampLevel, isEntryVisible, spellLevels,
   parseJson, resourceMax, resourceCurrent, TIMING,
-  spellPreparationLimits, preparedSpellCounts, isCantrip
+  spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum
 } from '../rules.js';
 import { renderEntryEditor, renderAddButton } from './dmEditor.js';
 
@@ -71,7 +71,7 @@ function cardHtml(en, section, ctx) {
   const limits = prepared ? spellPreparationLimits(c) : null;
   const counts = prepared ? preparedSpellCounts(c, selectedIds) : null;
   const atLimit = prepared && !isSelected && (
-    isCantrip(en) ? counts.cantrips >= limits.maxCantrips : counts.spells >= limits.maxSpells
+    isCantrip(en) ? counts.cantrips >= limits.maxCantrips : isMysticArcanum(en) ? counts.arcanum >= limits.maxArcanum : counts.spells >= limits.maxSpells
   );
   const prepareButton = prepared
     ? `<button class="prepare-spell ${isSelected ? 'selected' : ''}" data-prepare-spell="${e(en.id)}" ${atLimit ? 'disabled' : ''} aria-pressed="${isSelected}">${isSelected ? 'Quitar de la lista' : 'Añadir a la lista'}</button>`
