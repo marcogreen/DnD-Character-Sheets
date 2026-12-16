@@ -126,3 +126,71 @@ export const skillBonus = (c, skill) => {
 export const initiativeBonus = (c) => scoreOf(c, 'dex') + (Number(c.initiative_bonus) || 0);
 
 export const passivePerception = (c) => 10 + skillBonus(c, 'perception');
+
+
+// Cupos automáticos de conjuros para los lanzadores presentes en la campaña.
+// Los límites DM (si no son null) sustituyen la progresión automática.
+const WARLOCK_SPELLS_KNOWN = [2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15];
+const WARLOCK_CANTRIPS_KNOWN = [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4];
+
+export const isCantrip = (entry) =>
+  /^truco$/i.test(String(entry?.tag || '').trim()) ||
+  /^truco(?:\s|$)/i.test(String(entry?.cost || '').trim());
+
+export const isMysticArcanum = (entry) =>
+  /arcanum místico/i.test(String(entry?.cost || ''));
+
+export function spellPreparationLimits(character) {
+  const level = clampLevel(character?.level);
+  const classText = `${character?.class_name || ''} ${character?.short_class || ''}`.toLowerCase();
+  const stats = character?.stats || parseJson(character?.stats_json, {}) || {};
+  const abilityMod = (key) => abilityModifier(stats[key] ?? 10);
+  let maxSpells = 0, maxCantrips = 0, maxArcanum = 0, rule = 'Sin progresión automática configurada';
+
+  if (classText.includes('paladín') || classText.includes('paladin')) {
+    maxSpells = level >= 2 ? Math.max(1, Math.floor(level / 2) + abilityMod('cha')) : 0;
+    rule = 'Paladín: mitad del nivel + modificador de Carisma (mínimo 1)';
+  } else if (classText.includes('brujo') || classText.includes('warlock')) {
+    maxSpells = WARLOCK_SPELLS_KNOWN[level - 1];
+    maxCantrips = WARLOCK_CANTRIPS_KNOWN[level - 1];
+    maxArcanum = level >= 17 ? 4 : level >= 15 ? 3 : level >= 13 ? 2 : level >= 11 ? 1 : 0;
+    rule = 'Brujo: progresión de conjuros y trucos conocidos';
+  } else if (classText.includes('druida') || classText.includes('druid')) {
+    maxSpells = Math.max(1, level + abilityMod('wis'));
+    maxCantrips = level >= 10 ? 4 : level >= 4 ? 3 : 2;
+    rule = 'Druida: nivel + modificador de Sabiduría (mínimo 1)';
+  } else if (classText.includes('clérigo') || classText.includes('cleric')) {
+    maxSpells = Math.max(1, level + abilityMod('wis'));
+    maxCantrips = level >= 10 ? 4 : level >= 4 ? 3 : 3;
+    rule = 'Clérigo: nivel + modificador de Sabiduría (mínimo 1)';
+  } else if (classText.includes('mago') || classText.includes('wizard')) {
+    maxSpells = Math.max(1, level + abilityMod('int'));
+    maxCantrips = level >= 10 ? 4 : level >= 4 ? 3 : 3;
+    rule = 'Mago: nivel + modificador de Inteligencia (mínimo 1)';
+  }
+
+  if (character?.prepared_spells_max !== null && character?.prepared_spells_max !== undefined && character.prepared_spells_max !== '') {
+    maxSpells = Math.max(0, Math.min(100, Number(character.prepared_spells_max) || 0));
+    rule += ' · límite ajustado por DM';
+  }
+  if (character?.prepared_cantrips_max !== null && character?.prepared_cantrips_max !== undefined && character.prepared_cantrips_max !== '') {
+    maxCantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
+  }
+  if (character?.prepared_arcanum_max !== null && character?.prepared_arcanum_max !== undefined && character.prepared_arcanum_max !== '') {
+    maxArcanum = Math.max(0, Math.min(100, Number(character.prepared_arcanum_max) || 0));
+  }
+  return { maxSpells, maxCantrips, maxArcanum, rule };
+}
+
+export function preparedSpellCounts(character, selectedIds = null) {
+  const ids = selectedIds || (Array.isArray(character?.prepared_spells)
+    ? character.prepared_spells
+    : parseJson(character?.prepared_spells_json, [])) || [];
+  const selected = new Set(ids);
+  const spells = (character?.entries?.spells || []).filter((entry) => selected.has(entry.id));
+  return {
+    spells: spells.filter((entry) => !isCantrip(entry) && !isMysticArcanum(entry)).length,
+    cantrips: spells.filter(isCantrip).length,
+    arcanum: spells.filter(isMysticArcanum).length
+  };
+}

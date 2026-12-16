@@ -1,8 +1,9 @@
 
 import {
-  escapeHtml as e, clampLevel, spellLevels, abilityModifier, formatMod,
+  escapeHtml as e, clampLevel, spellLevels, isEntryVisible, abilityModifier, formatMod,
   ABILITIES, SKILLS, proficiencyBonus, savesProf, saveBonus, skillRank,
-  skillBonus, initiativeBonus, passivePerception
+  skillBonus, initiativeBonus, passivePerception,
+  spellPreparationLimits, preparedSpellCounts, parseJson, TIMING, formatRichText
 } from '../rules.js';
 import { renderResourcePanel, bindResourceBar } from './resourceBar.js';
 import { mountCardSlots } from './cardList.js';
@@ -62,13 +63,54 @@ function vitals(c) {
   }).join('')}</div>`;
 }
 
+
+function selectedSpellIds(c) {
+  return Array.isArray(c.prepared_spells)
+    ? c.prepared_spells
+    : parseJson(c.prepared_spells_json, []) || [];
+}
+
+function preparedSpellCard(c, ctx) {
+  const ids = selectedSpellIds(c);
+  if (!(c.entries?.spells || []).length) return '';
+  const selected = new Set(ids);
+  const spells = (c.entries.spells || []).filter(entry => selected.has(entry.id));
+  const limits = spellPreparationLimits(c);
+  const counts = preparedSpellCounts(c, ids);
+  const open = ctx.state.open.has('prepared-spells');
+  const countLabel = limits.rule === 'Sin progresión automática configurada' && !limits.maxSpells && !limits.maxCantrips && !limits.maxArcanum
+    ? 'Sin límite automático configurado'
+    : `${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos`;
+  return `<section class="card prepared-spells-card ${open ? 'open' : ''}" data-timing="Action">
+    <button class="hd" type="button" data-prepared-toggle aria-expanded="${open}">
+      <span>Conjuros</span><span class="pill">${e(countLabel)}</span>
+    </button>
+    <div class="bd"><div>
+      <p class="muted">${e(limits.rule)}</p>
+      ${spells.length ? `<div class="prepared-spell-list">${spells.map(entry => {
+        const timing = TIMING[entry.timing]?.label || entry.timing || 'Acción';
+        return `<article class="prepared-spell">
+          <div class="prepared-spell-heading"><b>${e(entry.name)}</b><span class="pill">${e(timing)}</span></div>
+          ${entry.cost ? `<small>${e(entry.cost)}</small>` : ''}
+          ${!isEntryVisible(entry, 'spells', clampLevel(c.level), spellLevels(c), ctx.state.dm) ? '<small class="spell-unavailable">No disponible a este nivel; puedes quitarlo desde Compendio.</small>' : ''}
+          <p>${formatRichText(entry.summary || '')}</p>
+        </article>`;
+      }).join('')}</div>` : '<p class="empty">No hay conjuros seleccionados. Puedes prepararlos desde el Compendio.</p>'}
+    </div></div>
+  </section>`;
+}
+
 function compendio(c, ctx) {
   const available = COMPENDIO.filter(([k]) => c.entries && c.entries[k] && c.entries[k].length);
   if (!available.length) return '<p class="empty">Este personaje no tiene conjuros ni animales.</p>';
   if (!available.some(([k]) => k === ctx.state.compendio)) ctx.state.compendio = available[0][0];
   const chips = available.map(([k, label]) =>
     `<button class="chip ${ctx.state.compendio === k ? 'on' : ''}" data-compendio="${k}">${label}</button>`).join('');
-  return `<div class="chips">${chips}</div>${slot(c, ctx.state.compendio, clampLevel(c.level))}`;
+  const spellStatus = ctx.state.compendio === 'spells' ? (() => {
+    const limits = spellPreparationLimits(c), counts = preparedSpellCounts(c);
+    return `<p class="spell-capacity">Seleccionados: ${counts.spells}/${limits.maxSpells} conjuros · ${counts.cantrips}/${limits.maxCantrips} trucos · ${counts.arcanum}/${limits.maxArcanum} arcanos</p>`;
+  })() : '';
+  return `<div class="chips">${chips}</div>${spellStatus}${slot(c, ctx.state.compendio, clampLevel(c.level))}`;
 }
 
 export function renderSheetPane(ctx) {
@@ -86,7 +128,7 @@ export function renderSheetPane(ctx) {
   let html;
   if (state.tab === 'inventario') html = slot(c, 'inventory', level);
   else if (state.tab === 'compendio') html = compendio(c, ctx);
-  else html = vitals(c) + renderResourcePanel(c) + slot(c, 'abilities', level);
+  else html = vitals(c) + renderResourcePanel(c) + slot(c, 'abilities', level) + preparedSpellCard(c, ctx);
 
   $('#sheet-content').innerHTML = html;
 
@@ -125,6 +167,12 @@ export function initSheetPane(ctx) {
   content.addEventListener('click', (ev) => {
     const d = ev.target.closest('[data-death]');
     if (d) return ctx.actions.toggleDeath(d.dataset.death, Number(d.dataset.i));
+    const preparedToggle = ev.target.closest('[data-prepared-toggle]');
+    if (preparedToggle) {
+      ctx.state.open.has('prepared-spells') ? ctx.state.open.delete('prepared-spells') : ctx.state.open.add('prepared-spells');
+      ctx.render();
+      return;
+    }
     const b = ev.target.closest('[data-compendio]');
     if (!b) return;
     ctx.state.compendio = b.dataset.compendio;

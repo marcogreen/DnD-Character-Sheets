@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson } from './rules.js';
+import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson, spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
 import { initCardList } from './ui/cardList.js';
 import { initSharedPane, renderSharedPane } from './ui/sharedPane.js';
@@ -221,6 +221,36 @@ ctx.actions.toggleDeath = async (kind, i) => {
   c[field] = next;
   render();
   await write(() => api.updateCharacter(c.id, { [field]: next }));
+};
+
+
+ctx.actions.togglePreparedSpell = async (spellId) => {
+  const c = state.character;
+  if (!c) return;
+  const entry = (c.entries?.spells || []).find(item => item.id === spellId);
+  if (!entry) return;
+  const selected = Array.isArray(c.prepared_spells)
+    ? [...c.prepared_spells]
+    : parseJson(c.prepared_spells_json, []) || [];
+  const index = selected.indexOf(spellId);
+  if (index >= 0) {
+    selected.splice(index, 1);
+  } else {
+    const limits = spellPreparationLimits(c);
+    const counts = preparedSpellCounts(c, selected);
+    if (isCantrip(entry) ? counts.cantrips >= limits.maxCantrips : isMysticArcanum(entry) ? counts.arcanum >= limits.maxArcanum : counts.spells >= limits.maxSpells) {
+      toast(isCantrip(entry) ? 'Has alcanzado el límite de trucos conocidos.' : isMysticArcanum(entry) ? 'Has alcanzado el límite de Arcanum Místico.' : 'Has alcanzado el límite de conjuros preparados/conocidos.', 'err');
+      return;
+    }
+    selected.push(spellId);
+  }
+  c.prepared_spells = selected;
+  c.prepared_spells_json = JSON.stringify(selected);
+  render();
+  await write(async () => {
+    state.character = await api.updateCharacter(c.id, { prepared_spells_json: JSON.stringify(selected) });
+    render();
+  });
 };
 
 ctx.actions.setResource = async (id, change) => {

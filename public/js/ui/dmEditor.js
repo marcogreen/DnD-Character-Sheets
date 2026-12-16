@@ -111,6 +111,16 @@ export function renderDmPanel(c, ctx) {
         ${['Sin competencia', 'Competente', 'Pericia'].map((t, i) => `<option value="${i}" ${skillRank(c, k) === i ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
     </details>
     <label>Nivel m\u00e1ximo de conjuro por nivel de personaje (20 n\u00fameros; vac\u00edo = sin l\u00edmite)<input data-cf="spell_levels" value="${e(spell)}"></label>
+    <label>Límite de conjuros preparados/conocidos (vacío = automático)
+      <input type="number" min="0" max="100" data-cf="prepared_spells_max" value="${e(c.prepared_spells_max ?? '')}" placeholder="Automático por clase y nivel">
+    </label>
+    <label>Límite de trucos conocidos (vacío = automático)
+      <input type="number" min="0" max="100" data-cf="prepared_cantrips_max" value="${e(c.prepared_cantrips_max ?? '')}" placeholder="Automático por clase y nivel">
+    </label>
+    <label>Límite de Arcanum Místico (vacío = automático)
+      <input type="number" min="0" max="100" data-cf="prepared_arcanum_max" value="${e(c.prepared_arcanum_max ?? '')}" placeholder="Automático por clase y nivel">
+    </label>
+    <small>Deja los límites vacíos para usar la progresión automática. Escribe 0 para desactivar esa selección.</small>
     <small>IDs de recursos para «Gasta recursos»: ${e(resIds)}</small>
 
     <details class="cfg" open>
@@ -407,6 +417,10 @@ async function saveCharacter(ctx, field, raw, sk) {
     patch = { skills_prof_json: JSON.stringify(cur) };
   } else if (field === 'spell_levels') {
     patch = { spell_levels_json: spellList(raw) };
+  } else if (['prepared_spells_max', 'prepared_cantrips_max', 'prepared_arcanum_max'].includes(field)) {
+    const n = String(raw).trim() === '' ? null : Number(raw);
+    if (n !== null && (!Number.isInteger(n) || n < 0 || n > 100)) return ctx.render();
+    patch = { [field]: n };
   } else if (['hp_max', 'ac', 'initiative_bonus'].includes(field)) {
     const n = Math.trunc(Number(raw));
     if (!Number.isFinite(n)) return ctx.render();

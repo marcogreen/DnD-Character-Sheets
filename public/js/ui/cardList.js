@@ -1,6 +1,7 @@
 import {
   escapeHtml as e, formatRichText, clampLevel, isEntryVisible, spellLevels,
-  parseJson, resourceMax, resourceCurrent, TIMING
+  parseJson, resourceMax, resourceCurrent, TIMING,
+  spellPreparationLimits, preparedSpellCounts, isCantrip, isMysticArcanum
 } from '../rules.js';
 import { renderEntryEditor, renderAddButton } from './dmEditor.js';
 
@@ -16,8 +17,9 @@ function entriesFor(ctx, section) {
   const c = ctx.state.character;
   const level = clampLevel(c.level);
   const levels = spellLevels(c);
+  const selectedSpells = section === 'spells' ? new Set(preparedIds(c)) : new Set();
   const base = ((c.entries && c.entries[section]) || [])
-    .filter((en) => isEntryVisible(en, section, level, levels, ctx.state.dm));
+    .filter((en) => isEntryVisible(en, section, level, levels, ctx.state.dm) || selectedSpells.has(en.id));
   const f = filters(ctx, section);
   const tags = [...new Set(base.map((en) => en.tag).filter(Boolean))];
   if (f.tag !== 'all' && !tags.includes(f.tag)) f.tag = 'all';
@@ -27,6 +29,12 @@ function entriesFor(ctx, section) {
     (f.tag === 'all' || en.tag === f.tag) &&
     (!ql || `${s(en.name)} ${s(en.summary)} ${s(en.details)} ${s(en.tag)}`.toLowerCase().includes(ql)));
   return { list, tags, f };
+}
+
+function preparedIds(character) {
+  return Array.isArray(character.prepared_spells)
+    ? character.prepared_spells
+    : parseJson(character.prepared_spells_json, []) || [];
 }
 
 function spendPairs(en, c) {
@@ -58,10 +66,21 @@ function cardHtml(en, section, ctx) {
     ? `<button class="use" data-use="${e(en.id)}">Usar: ${spend.map(([r, n]) =>
         `\u2212${n} ${e(r.name.split(' (')[0])} (${resourceCurrent(r, level)}/${resourceMax(r, level)})`).join(', ')}</button>`
     : '';
+  const prepared = section === 'spells' && en.tag !== 'Información';
+  const selectedIds = prepared ? preparedIds(c) : [];
+  const isSelected = prepared && selectedIds.includes(en.id);
+  const limits = prepared ? spellPreparationLimits(c) : null;
+  const counts = prepared ? preparedSpellCounts(c, selectedIds) : null;
+  const atLimit = prepared && !isSelected && (
+    isCantrip(en) ? counts.cantrips >= limits.maxCantrips : isMysticArcanum(en) ? counts.arcanum >= limits.maxArcanum : counts.spells >= limits.maxSpells
+  );
+  const prepareButton = prepared
+    ? `<button class="prepare-spell ${isSelected ? 'selected' : ''}" data-prepare-spell="${e(en.id)}" ${atLimit ? 'disabled' : ''} aria-pressed="${isSelected}">${isSelected ? 'Quitar de la lista' : 'Añadir a la lista'}</button>`
+    : '';
   return `<article class="card ${open ? 'open' : ''}" data-id="${e(en.id)}" data-timing="${e(en.timing)}">
     <button class="hd" aria-expanded="${open}"><span>${e(s(en.name)) || '(sin nombre)'}</span><span class="pill">${e(t.label)}</span></button>
     <div class="meta">${en.cost ? `<span>\u26a1 ${e(en.cost)}</span>` : ''}<span>${e(s(en.tag))}</span>${section === 'inventory' ? inventoryMeta(en) : ''}${ctx.state.dm ? `<span>Desde nv. ${en.min_level}</span>` : ''}</div>
-    <p>${e(s(en.summary))}</p>${use}
+    <p>${e(s(en.summary))}</p>${prepareButton}${use}
     <div class="bd"><div><p class="full">${formatRichText(s(en.details))}</p>${ctx.state.dm ? renderEntryEditor(en, section, c) : ''}</div></div>
   </article>`;
 }
@@ -101,6 +120,8 @@ export function initCardList(ctx) {
     if (t) { filters(ctx, section).timing = t.dataset.tchip; return renderCardSlot(slot, ctx); }
     const g = ev.target.closest('[data-gchip]');
     if (g) { filters(ctx, section).tag = g.dataset.gchip; return renderCardSlot(slot, ctx); }
+    const prep = ev.target.closest('[data-prepare-spell]');
+    if (prep) return ctx.actions.togglePreparedSpell(prep.dataset.prepareSpell);
     const u = ev.target.closest('[data-use]');
     if (u) return ctx.actions.useEntry(u.dataset.use, section);
     const hd = ev.target.closest('.hd');
