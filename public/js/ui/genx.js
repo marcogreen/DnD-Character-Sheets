@@ -73,7 +73,7 @@ export function renderGenXPanel(c) {
  <p><b>Cortante:</b> ventaja contra criaturas con armadura ligera o media. Crítico: añade 1d6 de sangrado al inicio del siguiente turno del objetivo, durante 1 turno.</p>
  <p><b>Contundente:</b> ignora la mitad del bonificador de CA de armadura (redondeado hacia abajo). Crítico: el objetivo pierde sus reacciones hasta el inicio de tu siguiente turno.</p>
  <p><b>Perforante:</b> contra CA 18 o superior, +2 a la tirada de ataque. Crítico: el daño ignora todas las resistencias y atraviesa inmunidades parciales.</p>
- <p><b>Crítico mejorado (nivel 3):</b> crítico con 19–20; aplica el efecto crítico del arquetipo activo.</p>
+ <p><b>Crítico actual:</b> ${level>=15?"18–20":level>=3?"19–20":"20"}.</p>\n <p><b>Crítico mejorado (nivel 3):</b> desde nivel 3, crítico con 19–20; aplica el efecto crítico del arquetipo activo.</p>
  <p><b>Crítico superior (nivel 15):</b> crítico con 18–20; aplica simultáneamente los tres efectos críticos de arquetipo y recuperas PG iguales a tu bonificador de competencia (+${pb}). Si el objetivo muere por ese golpe, duplicas la curación.</p>
  <p><b>Invocación:</b> si la forma activa conserva cargas, cambiar a otra forma disponible es gratis. Si se agotó, se disipa al final del turno; invocar otra forma requiere una acción. Solo puedes mantener una forma activa.</p>
  <p><b>Configuración:</b> las cuatro armas versátiles permiten una mano (4 cargas), dos manos (3) o dual (4). Las otras seis tienen configuración fija a dos manos. En dual, las dos copias comparten las cargas; el ataque dual cuesta 2, el normal 1. Las armas versátiles usan FUE o DES (a elección); las demás usan FUE. El modificador se suma una sola vez al daño, incluso en dual.</p>
