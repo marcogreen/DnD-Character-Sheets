@@ -12,7 +12,7 @@ const str = (v, max, field, required = true) => {
 // GET /api/feed — últimos 50 eventos.
 export async function onRequestGet({ env }) {
   const { results } = await env.DB
-    .prepare("SELECT * FROM session_feed WHERE event_type = 'roll' ORDER BY id DESC LIMIT 50")
+    .prepare("SELECT * FROM session_feed WHERE event_type IN ('roll', 'transfer') ORDER BY id DESC LIMIT 50")
     .all();
   return json({ feed: results ?? [] });
 }
