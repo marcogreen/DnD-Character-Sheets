@@ -139,11 +139,12 @@ async function transferItem(ctx, item) {
   const [recipientId, amountRaw] = f;
   const amount = Math.trunc(Number(amountRaw));
   if (!recipientId || !Number.isInteger(amount) || amount < 1 || amount > max) return ctx.toast('La cantidad o el destinatario no son válidos.', 'err');
-  await ctx.write(async () => {
-    await api.transferInventory({ fromCharacterId: c.id, toCharacterId: recipientId, entryId: item.id, quantity: amount });
+  const result = await ctx.write(async () => {
+    const saved = await api.transferInventory({ fromCharacterId: c.id, toCharacterId: recipientId, entryId: item.id, quantity: amount });
     await ctx.refresh();
+    return saved;
   });
-  ctx.toast('Objeto entregado.');
+  if (result) ctx.toast('Objeto entregado.');
 }
 
 export function bindInventory(root, ctx) {
