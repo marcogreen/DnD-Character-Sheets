@@ -142,7 +142,7 @@ export function spellPreparationLimits(character) {
   const classText = `${character?.class_name || ''} ${character?.short_class || ''}`.toLowerCase();
   const stats = character?.stats || parseJson(character?.stats_json, {}) || {};
   const abilityMod = (key) => abilityModifier(stats[key] ?? 10);
-  let maxSpells = 0, maxCantrips = 0, rule = 'Sin progresión automática configurada';
+  let maxSpells = 0, maxCantrips = 0, maxArcanum = 0, rule = 'Sin progresión automática configurada';
 
   if (classText.includes('paladín') || classText.includes('paladin')) {
     maxSpells = level >= 2 ? Math.max(1, Math.floor(level / 2) + abilityMod('cha')) : 0;
@@ -150,6 +150,7 @@ export function spellPreparationLimits(character) {
   } else if (classText.includes('brujo') || classText.includes('warlock')) {
     maxSpells = WARLOCK_SPELLS_KNOWN[level - 1];
     maxCantrips = WARLOCK_CANTRIPS_KNOWN[level - 1];
+    maxArcanum = level >= 17 ? 4 : level >= 15 ? 3 : level >= 13 ? 2 : level >= 11 ? 1 : 0;
     rule = 'Brujo: progresión de conjuros y trucos conocidos';
   } else if (classText.includes('druida') || classText.includes('druid')) {
     maxSpells = Math.max(1, level + abilityMod('wis'));
@@ -172,7 +173,7 @@ export function spellPreparationLimits(character) {
   if (character?.prepared_cantrips_max !== null && character?.prepared_cantrips_max !== undefined && character.prepared_cantrips_max !== '') {
     maxCantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
   }
-  return { maxSpells, maxCantrips, rule };
+  return { maxSpells, maxCantrips, maxArcanum, rule };
 }
 
 export function preparedSpellCounts(character, selectedIds = null) {
@@ -182,7 +183,8 @@ export function preparedSpellCounts(character, selectedIds = null) {
   const selected = new Set(ids);
   const spells = (character?.entries?.spells || []).filter((entry) => selected.has(entry.id));
   return {
-    spells: spells.filter((entry) => !isCantrip(entry)).length,
-    cantrips: spells.filter(isCantrip).length
+    spells: spells.filter((entry) => !isCantrip(entry) && !isMysticArcanum(entry)).length,
+    cantrips: spells.filter(isCantrip).length,
+    arcanum: spells.filter(isMysticArcanum).length
   };
 }
