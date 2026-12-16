@@ -81,3 +81,48 @@ export const resourceCurrent = (resource, level) =>
 
 export const abilityModifier = (score) => Math.floor(((Number(score) || 10) - 10) / 2);
 export const formatMod = (n) => (n >= 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
+
+/* ---------- Hoja completa 5e (Fase F) ---------- */
+export const ABILITIES = [
+  ['str', 'FUE', 'Fuerza'], ['dex', 'DES', 'Destreza'], ['con', 'CON', 'Constitución'],
+  ['int', 'INT', 'Inteligencia'], ['wis', 'SAB', 'Sabiduría'], ['cha', 'CAR', 'Carisma'],
+];
+
+export const SKILLS = [
+  ['acrobatics', 'Acrobacias', 'dex'], ['animal_handling', 'Trato con Animales', 'wis'],
+  ['arcana', 'Arcano', 'int'], ['athletics', 'Atletismo', 'str'],
+  ['deception', 'Engañar', 'cha'], ['history', 'Historia', 'int'],
+  ['insight', 'Averiguar Intenciones', 'wis'], ['intimidation', 'Intimidación', 'cha'],
+  ['investigation', 'Investigación', 'int'], ['medicine', 'Medicina', 'wis'],
+  ['nature', 'Naturaleza', 'int'], ['perception', 'Percepción', 'wis'],
+  ['performance', 'Interpretación', 'cha'], ['persuasion', 'Persuasión', 'cha'],
+  ['religion', 'Religión', 'int'], ['sleight_of_hand', 'Juego de Manos', 'dex'],
+  ['stealth', 'Sigilo', 'dex'], ['survival', 'Supervivencia', 'wis'],
+];
+
+// Bonificador de competencia: +2 (niv. 1–4) … +6 (niv. 17–20)
+export const proficiencyBonus = (level) => Math.ceil(clampLevel(level) / 4) + 1;
+
+const scoreOf = (c, key) => abilityModifier((c.stats || {})[key]);
+
+export const savesProf = (c) => parseJson(c.saves_prof ?? c.saves_prof_json, []) || [];
+export const skillsProf = (c) => parseJson(c.skills_prof ?? c.skills_prof_json, {}) || {};
+
+export const abilityCheckBonus = (c, key) => scoreOf(c, key);
+
+export const saveBonus = (c, key) =>
+  scoreOf(c, key) + (savesProf(c).includes(key) ? proficiencyBonus(c.level) : 0);
+
+// Nivel de competencia 0 | 1 | 2 (pericia) en una habilidad
+export const skillRank = (c, skill) => Number(skillsProf(c)[skill]) || 0;
+
+export const skillBonus = (c, skill) => {
+  const def = SKILLS.find(([k]) => k === skill);
+  if (!def) return 0;
+  return scoreOf(c, def[2]) + skillRank(c, skill) * proficiencyBonus(c.level);
+};
+
+// Iniciativa = mod. DES + bonificador adicional guardado en el personaje
+export const initiativeBonus = (c) => scoreOf(c, 'dex') + (Number(c.initiative_bonus) || 0);
+
+export const passivePerception = (c) => 10 + skillBonus(c, 'perception');

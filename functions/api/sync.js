@@ -75,6 +75,7 @@ async function getCharacter(db, id) {
     ...character,
     stats: JSON.parse(character.stats_json),
     saves_prof: JSON.parse(character.saves_prof_json),
+    skills_prof: JSON.parse(character.skills_prof_json || "{}"),
     spell_levels: character.spell_levels_json
       ? JSON.parse(character.spell_levels_json)
       : null,

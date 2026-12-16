@@ -21,14 +21,28 @@ const CHARACTER_FIELDS = [
   "speed",
   "stats_json",
   "saves_prof_json",
-  "spell_levels_json"
+  "spell_levels_json",
+  "death_successes",
+  "death_failures",
+  "skills_prof_json"
 ];
 
 // Players can change gameplay values, but not maximum HP.
 const PLAYER_FIELDS = [
   "level",
   "hp_current",
-  "hp_temp"
+  "hp_temp",
+  "death_successes",
+  "death_failures"
+];
+
+const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
+
+const SKILL_KEYS = [
+  "acrobatics", "animal_handling", "arcana", "athletics", "deception",
+  "history", "insight", "intimidation", "investigation", "medicine",
+  "nature", "perception", "performance", "persuasion", "religion",
+  "sleight_of_hand", "stealth", "survival"
 ];
 
 function parseId(context) {
@@ -182,7 +196,38 @@ function validateField(field, value) {
   }
 
   if (field === "saves_prof_json") {
-    return parseJsonField(value, field, "array");
+    const parsedValue = parseJsonField(value, field, "array");
+    const parsed = JSON.parse(parsedValue);
+
+    if (
+      !parsed.every(k => ABILITY_KEYS.includes(k)) ||
+      new Set(parsed).size !== parsed.length
+    ) {
+      throw new HttpError("Las competencias de salvación no son válidas.", 400);
+    }
+
+    return parsedValue;
+  }
+
+  if ([ "death_successes", "death_failures" ].includes(field)) {
+    if (!Number.isInteger(value) || value < 0 || value > 3) {
+      throw new HttpError(`${field} debe estar entre 0 y 3.`, 400);
+    }
+
+    return value;
+  }
+
+  if (field === "skills_prof_json") {
+    const parsedValue = parseJsonField(value, field, "object");
+    const parsed = JSON.parse(parsedValue);
+
+    for (const [key, level] of Object.entries(parsed)) {
+      if (!SKILL_KEYS.includes(key) || ![1, 2].includes(level)) {
+        throw new HttpError("Las competencias en habilidades no son válidas.", 400);
+      }
+    }
+
+    return parsedValue;
   }
 
   if (field === "spell_levels_json") {
@@ -256,6 +301,7 @@ async function getCharacter(db, id) {
     ...character,
     stats: JSON.parse(character.stats_json),
     saves_prof: JSON.parse(character.saves_prof_json),
+    skills_prof: JSON.parse(character.skills_prof_json || "{}"),
     spell_levels: character.spell_levels_json
       ? JSON.parse(character.spell_levels_json)
       : null,

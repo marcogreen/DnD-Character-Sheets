@@ -1,5 +1,5 @@
 import * as api from '../api.js';
-import { escapeHtml as e, parseJson, TIMING } from '../rules.js';
+import { escapeHtml as e, parseJson, TIMING, ABILITIES, SKILLS, savesProf, skillRank } from '../rules.js';
 
 const $ = (s) => document.querySelector(s);
 const NAMES = { abilities: 'habilidad', spells: 'conjuro', animals: 'animal', inventory: 'objeto' };
@@ -103,6 +103,13 @@ export function renderDmPanel(c, ctx) {
     <label>Bonificador de iniciativa<input type="number" data-cf="initiative_bonus" value="${c.initiative_bonus}"></label>
     <label>Velocidad<input data-cf="speed" value="${e(c.speed)}"></label>
     ${STATS.map(([k, l]) => `<label>${l}<input type="number" min="1" max="30" data-cf="stat" data-sk="${k}" value="${e(stats[k] ?? 10)}"></label>`).join('')}
+    <details class="cfg" data-dk="prof" ${ctx.state.openPanels.has('prof') ? 'open' : ''}>
+      <summary>Competencias (salvaciones y habilidades)</summary>
+      ${ABILITIES.map(([k, l]) => `<label>Salvaci\u00f3n ${l}<select data-cf="save_prof" data-sk="${k}">
+        <option value="0">Sin competencia</option><option value="1" ${savesProf(c).includes(k) ? 'selected' : ''}>Competente</option></select></label>`).join('')}
+      ${SKILLS.map(([k, l]) => `<label>${l}<select data-cf="skill_prof" data-sk="${k}">
+        ${['Sin competencia', 'Competente', 'Pericia'].map((t, i) => `<option value="${i}" ${skillRank(c, k) === i ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}
+    </details>
     <label>Nivel m\u00e1ximo de conjuro por nivel de personaje (20 n\u00fameros; vac\u00edo = sin l\u00edmite)<input data-cf="spell_levels" value="${e(spell)}"></label>
     <small>IDs de recursos para «Gasta recursos»: ${e(resIds)}</small>
 
@@ -379,6 +386,14 @@ async function saveCharacter(ctx, field, raw, sk) {
     const n = Math.trunc(Number(raw));
     if (!Number.isFinite(n) || n < 1 || n > 30) return ctx.render();
     patch = { stats_json: JSON.stringify({ ...(c.stats || {}), [sk]: n }) };
+  } else if (field === 'save_prof') {
+    const cur = new Set(c.saves_prof || []);
+    Number(raw) ? cur.add(sk) : cur.delete(sk);
+    patch = { saves_prof_json: JSON.stringify([...cur]) };
+  } else if (field === 'skill_prof') {
+    const cur = { ...(c.skills_prof || {}) };
+    Number(raw) ? (cur[sk] = Number(raw)) : delete cur[sk];
+    patch = { skills_prof_json: JSON.stringify(cur) };
   } else if (field === 'spell_levels') {
     patch = { spell_levels_json: spellList(raw) };
   } else if (['hp_max', 'ac', 'initiative_bonus'].includes(field)) {
@@ -390,6 +405,8 @@ async function saveCharacter(ctx, field, raw, sk) {
 
   Object.assign(c, patch);
   if (patch.stats_json) c.stats = JSON.parse(patch.stats_json);
+  if (patch.saves_prof_json) c.saves_prof = JSON.parse(patch.saves_prof_json);
+  if (patch.skills_prof_json) c.skills_prof = JSON.parse(patch.skills_prof_json);
   if ('spell_levels_json' in patch) c.spell_levels = patch.spell_levels_json ? JSON.parse(patch.spell_levels_json) : null;
   if (patch.theme_color) document.documentElement.style.setProperty('--ac', patch.theme_color);
   ctx.render();

@@ -1,13 +1,14 @@
 
 import {
-  escapeHtml as e, clampLevel, spellLevels, abilityModifier, formatMod
+  escapeHtml as e, clampLevel, spellLevels, abilityModifier, formatMod,
+  ABILITIES, SKILLS, proficiencyBonus, savesProf, saveBonus, skillRank,
+  skillBonus, initiativeBonus, passivePerception
 } from '../rules.js';
 import { renderResourcePanel, bindResourceBar } from './resourceBar.js';
 import { mountCardSlots } from './cardList.js';
 import { renderDmPanel } from './dmEditor.js';
 
 const $ = (s) => document.querySelector(s);
-const ABILITIES = [['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR']];
 const LABELS = { abilities: 'habilidades', spells: 'conjuros', animals: 'animales', inventory: 'objetos' };
 const COMPENDIO = [['spells', 'Conjuros'], ['animals', 'Animales']];
 
@@ -18,9 +19,16 @@ function slot(c, section, level) {
   </section>`;
 }
 
+const RANK_MARK = ['\u25cb', '\u25cf', '\u25c6']; // ○ ● ◆ (pericia)
+const RANK_LABEL = ['sin competencia', 'competente', 'pericia'];
+
+const deathPips = (kind, n) => Array.from({ length: 3 }, (_, i) =>
+  `<button type="button" class="pip-btn ${kind} ${i < n ? 'on' : ''}" data-death="${kind}" data-i="${i}"
+    aria-pressed="${i < n}" aria-label="${kind === 'ok' ? '\u00c9xito' : 'Fallo'} ${i + 1}"></button>`).join('');
+
 function vitals(c) {
   const stats = c.stats || {};
-  const init = Number(c.initiative_bonus) || 0;
+  const saves = savesProf(c);
   return `<div class="stats">
     <label class="stat"><small>PG</small>
       <span class="hp"><input type="number" inputmode="numeric" min="0" max="${c.hp_max}" value="${c.hp_current}" data-vital="hp_current" aria-label="PG actuales"> / <b>${c.hp_max}</b></span>
@@ -29,12 +37,28 @@ function vitals(c) {
       <input type="number" inputmode="numeric" min="0" value="${c.hp_temp}" data-vital="hp_temp" aria-label="PG temporales">
     </label>
     <div class="stat"><small>CA</small><b>${c.ac}</b></div>
-    <div class="stat"><small>Iniciativa</small><b>${formatMod(init)}</b></div>
+    <div class="stat"><small>Iniciativa</small><b>${formatMod(initiativeBonus(c))}</b></div>
     <div class="stat"><small>Velocidad</small><b>${e(c.speed)}</b></div>
+    <div class="stat"><small>Competencia</small><b>${formatMod(proficiencyBonus(c.level))}</b></div>
+    <div class="stat"><small>Percepci\u00f3n pasiva</small><b>${passivePerception(c)}</b></div>
   </div>
-  <div class="stats">${ABILITIES.map(([k, label]) => {
+  <div class="death-saves" role="group" aria-label="Salvaciones de muerte">
+    <b>Salvaciones de muerte</b>
+    <span class="ds-row"><small>\u00c9xitos</small>${deathPips('ok', Number(c.death_successes) || 0)}</span>
+    <span class="ds-row"><small>Fallos</small>${deathPips('bad', Number(c.death_failures) || 0)}</span>
+  </div>
+  <div class="stats abilities">${ABILITIES.map(([k, label]) => {
     const score = Number(stats[k]) || 10;
-    return `<div class="stat"><small>${label}</small><b>${score}</b><small>${formatMod(abilityModifier(score))}</small></div>`;
+    const prof = saves.includes(k);
+    return `<div class="stat ability">
+      <small>${label}</small><b>${score}</b><small>${formatMod(abilityModifier(score))}</small>
+      <small class="save ${prof ? 'prof' : ''}" title="Salvaci\u00f3n ${prof ? 'competente' : 'sin competencia'}">${prof ? '\u25cf' : '\u25cb'} Salv. ${formatMod(saveBonus(c, k))}</small>
+    </div>`;
+  }).join('')}</div>
+  <div class="skills">${SKILLS.map(([k, label, ab]) => {
+    const r = skillRank(c, k);
+    const abLabel = ABILITIES.find(([a]) => a === ab)[1];
+    return `<div class="skill r${r}" title="${RANK_LABEL[r]}"><span class="mk">${RANK_MARK[r]}</span><span>${label} <small>(${abLabel})</small></span><b>${formatMod(skillBonus(c, k))}</b></div>`;
   }).join('')}</div>`;
 }
 
@@ -99,6 +123,8 @@ export function initSheetPane(ctx) {
   });
 
   content.addEventListener('click', (ev) => {
+    const d = ev.target.closest('[data-death]');
+    if (d) return ctx.actions.toggleDeath(d.dataset.death, Number(d.dataset.i));
     const b = ev.target.closest('[data-compendio]');
     if (!b) return;
     ctx.state.compendio = b.dataset.compendio;

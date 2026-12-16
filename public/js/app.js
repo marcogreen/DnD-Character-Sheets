@@ -2,6 +2,7 @@ import * as api from './api.js';
 import { clampLevel, escapeHtml as e, resourceMax, resourceCurrent, parseJson } from './rules.js';
 import { initSheetPane, renderSheetPane } from './ui/sheetPane.js';
 import { initCardList } from './ui/cardList.js';
+import { initSharedPane, renderSharedPane } from './ui/sharedPane.js';
 import { initDmEditor } from './ui/dmEditor.js';
 
 const SYNC_MS = 2500;
@@ -76,6 +77,7 @@ const isEditing = () => {
 function render() {
   state.dirty = false;
   renderSheetPane(ctx);
+  renderSharedPane(ctx);
 }
 
 /* ---------- Pantalla de bienvenida ---------- */
@@ -148,6 +150,7 @@ async function tick() {
       const seen = new Set(state.feed.map((r) => r.id));
       state.feed = [...d.feed.filter((r) => !seen.has(r.id)), ...state.feed]
         .sort((a, b) => b.id - a.id).slice(0, 50);
+      if (pendingWrites === 0 && !isEditing()) renderSharedPane(ctx);
     }
     const fresh = hydrated(d.character);
     if (d.characterUpdated && fresh && pendingWrites === 0) {
@@ -197,6 +200,17 @@ ctx.actions.setVital = async (field, raw) => {
   c[field] = v;
   render();
   await write(() => api.updateCharacter(c.id, { [field]: v }));
+};
+
+// Marca/desmarca una casilla de salvación de muerte (kind: 'ok' | 'bad').
+ctx.actions.toggleDeath = async (kind, i) => {
+  const c = state.character;
+  const field = kind === 'ok' ? 'death_successes' : 'death_failures';
+  const cur = Number(c[field]) || 0;
+  const next = cur === i + 1 ? i : i + 1;
+  c[field] = next;
+  render();
+  await write(() => api.updateCharacter(c.id, { [field]: next }));
 };
 
 ctx.actions.setResource = async (id, change) => {
@@ -283,6 +297,7 @@ ctx.actions.useEntry = async (entryId, section) => {
 /* ---------- Arranque ---------- */
 api.setErrorHandler((msg) => toast(msg, 'err'));
 initSheetPane(ctx);
+initSharedPane(ctx);
 initCardList(ctx);
 initDmEditor(ctx);
 $('#btn-dm').hidden = false;

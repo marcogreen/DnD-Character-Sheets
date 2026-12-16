@@ -94,3 +94,32 @@ dialog input { width: 100%; margin: 4px 0; padding: 10px; background: var(--bg);
 .stat .hp { display: inline-flex; align-items: center; gap: 4px; }
 .pts i:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
 .card-slot { margin-top: 12px; }
+/* Fase F: hoja completa y tiradas */
+.stat.ability .save { margin-top: 4px; }
+.stat.ability .save.prof { color: var(--ac); font-weight: 700; }
+.death-saves { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; padding: 8px 10px; background: var(--p); border: 1px solid var(--line); border-radius: var(--r); }
+.ds-row { display: inline-flex; align-items: center; gap: 6px; }
+.ds-row small { color: var(--mut); min-width: 44px; }
+.pip-btn { width: 28px; min-height: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--bg); border: 2px solid var(--mut); }
+.pip-btn.ok.on { background: var(--ok); border-color: var(--ok); }
+.pip-btn.bad.on { background: var(--err); border-color: var(--err); }
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 16px; margin-bottom: 12px; }
+.skill { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--p); border-radius: var(--r); }
+.skill .mk { width: 1.2em; text-align: center; color: var(--mut); }
+.skill.r1 .mk, .skill.r2 .mk { color: var(--ac); }
+.skill > span:nth-child(2) { flex: 1; }
+.skill small { color: var(--mut); }
+.dm-panel select { width: 100%; }
+
+.roller { display: grid; gap: 8px; margin: 12px 0; }
+.roller h4 { margin: 4px 0; }
+.roller .chips { flex-wrap: wrap; overflow: visible; }
+.btn-roll-open, .btn-roll { background: var(--ac); border-color: var(--ac); color: #fff; font-weight: 700; }
+.roller .qty { display: flex; align-items: center; gap: 8px; }
+.roller .qty span { flex: 1; color: var(--mut); }
+.roller .qty b { min-width: 2ch; text-align: center; }
+.roller .qty input, .roller .qty select { min-height: 40px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 0 8px; color: var(--tx); }
+.roll-last { background: var(--p2); border-left: 4px solid var(--c, var(--ac)); border-radius: var(--r); padding: 8px 10px; display: grid; }
+.roll-last b { font-size: 32px; line-height: 1.1; }
+.roll-last small, .feed-main small { color: var(--mut); }
+.feed-main { font-weight: 700; }

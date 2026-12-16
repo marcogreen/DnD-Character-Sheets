@@ -156,7 +156,7 @@ export const updateEntry = async (id, payload) =>
 export const deleteEntry = (id) =>
   request('DELETE', `/api/entries/${encodeURIComponent(id)}`);
 
-// Sincronización y feed. Sin tiradas en esta fase.
+// Sincronización y feed.
 export const sync = (since, characterId) =>
   request(
     'GET',
@@ -167,3 +167,7 @@ export const sync = (since, characterId) =>
 
 export const getFeed = () =>
   request('GET', '/api/feed');
+
+// Registra un evento (tirada) en el feed compartido. Silencioso: no bloquea la UI.
+export const postFeed = (payload) =>
+  request('POST', '/api/feed', { eventType: 'roll', ...payload }, { silent: true });
