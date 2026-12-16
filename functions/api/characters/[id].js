@@ -99,12 +99,13 @@ function spellLimits(character) {
   const modifier = key => Math.floor(((Number(stats[key]) || 10) - 10) / 2);
   const warlockSpells = [2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15];
   const warlockCantrips = [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4];
-  let spells = 0, cantrips = 0;
+  let spells = 0, cantrips = 0, arcanum = 0;
   if (classText.includes("paladín") || classText.includes("paladin")) {
     spells = level >= 2 ? Math.max(1, Math.floor(level / 2) + modifier("cha")) : 0;
   } else if (classText.includes("brujo") || classText.includes("warlock")) {
     spells = warlockSpells[level - 1];
     cantrips = warlockCantrips[level - 1];
+    arcanum = level >= 17 ? 4 : level >= 15 ? 3 : level >= 13 ? 2 : level >= 11 ? 1 : 0;
   } else if (classText.includes("druida") || classText.includes("druid")) {
     spells = Math.max(1, level + modifier("wis"));
     cantrips = level >= 10 ? 4 : level >= 4 ? 3 : 2;
@@ -121,12 +122,16 @@ function spellLimits(character) {
   if (character.prepared_cantrips_max !== null && character.prepared_cantrips_max !== undefined) {
     cantrips = Math.max(0, Math.min(100, Number(character.prepared_cantrips_max) || 0));
   }
-  return { spells, cantrips };
+  return { spells, cantrips, arcanum };
 }
 
 function isCantripEntry(entry) {
   return /^truco$/i.test(String(entry.tag || "").trim()) ||
     /^truco(?:\s|$)/i.test(String(entry.cost || "").trim());
+}
+
+function isMysticArcanumEntry(entry) {
+  return /arcanum místico/i.test(String(entry.cost || ""));
 }
 
 function validateField(field, value) {
@@ -453,9 +458,10 @@ export async function onRequestPut(context) {
       });
       const added = nextIds.some(spellId => !previousIds.includes(spellId));
       if (added) {
-        const leveled = found.results.filter(entry => !isCantripEntry(entry)).length;
+        const leveled = found.results.filter(entry => !isCantripEntry(entry) && !isMysticArcanumEntry(entry)).length;
         const cantrips = found.results.filter(isCantripEntry).length;
-        if (leveled > limits.spells || cantrips > limits.cantrips) {
+        const arcanum = found.results.filter(isMysticArcanumEntry).length;
+        if (leveled > limits.spells || cantrips > limits.cantrips || arcanum > limits.arcanum) {
           throw new HttpError("Has alcanzado el límite de conjuros o trucos seleccionados.", 400);
         }
         let availableSpellLevel = null;
