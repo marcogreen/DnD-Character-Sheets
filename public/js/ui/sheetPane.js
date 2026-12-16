@@ -192,5 +192,6 @@ export function initSheetPane(ctx) {
     ctx.render();
   });
 
-  bindResourceBar(content, ctx);\n  bindGenXPanel(content, ctx);
+  bindResourceBar(content, ctx);
+  bindGenXPanel(content, ctx);
 }
