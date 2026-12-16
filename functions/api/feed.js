@@ -1,6 +1,5 @@
 import { HttpError, json, readJson } from "../_middleware.js";
 
-const EVENT_TYPES = ["roll", "spend", "rest", "hp"];
 const KEEP_LAST = 200;
 
 const str = (v, max, field, required = true) => {
@@ -13,7 +12,7 @@ const str = (v, max, field, required = true) => {
 // GET /api/feed — últimos 50 eventos.
 export async function onRequestGet({ env }) {
   const { results } = await env.DB
-    .prepare("SELECT * FROM session_feed ORDER BY id DESC LIMIT 50")
+    .prepare("SELECT * FROM session_feed WHERE event_type = 'roll' ORDER BY id DESC LIMIT 50")
     .all();
   return json({ feed: results ?? [] });
 }
@@ -25,8 +24,10 @@ export async function onRequestPost({ request, env }) {
     throw new HttpError("Solicitud no válida.", 400);
   }
 
-  const eventType = body.eventType ?? "roll";
-  if (!EVENT_TYPES.includes(eventType)) throw new HttpError("Tipo de evento no válido.", 400);
+  if (body.eventType !== undefined && body.eventType !== "roll") {
+    throw new HttpError("Solo se permiten tiradas en el historial de sesión.", 400);
+  }
+  const eventType = "roll";
 
   const characterId = str(body.characterId, 100, "characterId");
   const title = str(body.title, 150, "title");
@@ -57,4 +58,21 @@ export async function onRequestPost({ request, env }) {
   `).bind(KEEP_LAST).run();
 
   return json({ id: res.meta?.last_row_id ?? null, created_at: now }, 201);
+}
+
+
+// DELETE /api/feed — DM-only: clear the shared session history.
+export async function onRequestDelete({ request, env }) {
+  const { requireDM } = await import("../_middleware.js");
+  await requireDM(request, env);
+  const clearedAt = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM session_feed"),
+    env.DB.prepare(`
+      INSERT INTO app_config (key, value)
+      VALUES ('session_feed_cleared_at', ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value
+    `).bind(String(clearedAt))
+  ]);
+  return json({ success: true, clearedAt });
 }
